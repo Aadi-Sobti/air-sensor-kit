@@ -53,3 +53,10 @@ web/public/fw/
 fp-info-cache
 hardware/beacon-driver-pcb/*.rpt
 hardware/beacon-driver-pcb/jlcpcb/gerbers/
+# KiCad (hardware/beacon-full-pcb): reports, Freerouting exchange files and log, unzipped Gerbers
+# (beacon-full-routed.ses and its .sha256 are kept: they let build.py reproduce the routed board)
+hardware/beacon-full-pcb/*.rpt
+hardware/beacon-full-pcb/*.dsn
+hardware/beacon-full-pcb/beacon-full.ses
+hardware/beacon-full-pcb/freerouting.log
+hardware/beacon-full-pcb/jlcpcb/gerbers/
