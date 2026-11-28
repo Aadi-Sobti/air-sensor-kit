@@ -10,6 +10,33 @@ What it is, the part choices, certification, cost, risks and the recommendation:
 
 ![Board, top](pictures/board-top.png)
 
+## What you need with this board (per beacon; prices read 2026-11-27 unless marked)
+JLCPCB fits every small part and the connectors. You add the boost module by hand and plug in the rest. The board
+replaces the LilyGO, the Waveshare LoRa board, the Adafruit amp, the driver PCB and its ribbon, the battery-tab wires,
+the Pololu #2810 reverse-battery switch and the perfboard parts; none of those are needed with it.
+
+| Goes into | What to buy | Price | Notes |
+|---|---|---|---|
+| **J1** battery | Adafruit [5035](https://www.adafruit.com/product/5035) 10 Ah pack | $29.95 | Plugs straight in. **First time:** meter the pack's plug: pin 1 (left, looking into J1) must be + |
+| **J12** pack thermistor | **New:** a 103AT 10 k NTC thermistor (for example Semitec 103AT-2) and two thin wires | about $1-2 (estimate) | Tape it to the pack and solder the wires to J12. **Without it the charger won't charge** (TH1 isn't fitted) |
+| **U1** 12 V boost | Pololu [U3V40F12](https://www.pololu.com/product/4016) (#42) | $9.95, $9.15 each for 5 | The only part you solder: flat on its straight header, parts up, matching the silk |
+| **J4** 12 V loads | Adafruit [4876](https://www.adafruit.com/product/4876) 6-pin JST-XH cable pair (socket half) | $1.25 | Pin legend on the bottom silkscreen: 1-2 siren +/-, 3-4 light strip +/-, 5-6 red-button light +/- |
+| J4 loads | Mallory PS-723BQ siren (#35); 50 mm of 12 V white LED strip; red 60 mm button with 12 V light (Adafruit [1190](https://www.adafruit.com/product/1190)) | $12.51 (Mouser); strip on the buy list; $5.95 | As on the buy list |
+| **J5** buttons | Adafruit [5090](https://www.adafruit.com/product/5090) 6-pin JST-PH cable pair (socket half) | $0.95 | 1 GND, 2 green LED +, 3 OK, 4 HELP, 5 SILENCE; cut pin 6 short |
+| J5 buttons | Green 30 mm button (Adafruit [3487](https://www.adafruit.com/product/3487)); the red button's switch; SILENCE button (Adafruit [1502](https://www.adafruit.com/product/1502)) | $2.50; (above); $0.95 | |
+| **J9** speaker | Adafruit [3351](https://www.adafruit.com/product/3351) speaker + **new:** a 2-pin JST-XH pre-crimped cable | $3.95 + about $1 (not checked) | J9 is XH on purpose, so a battery plug can't go in |
+| **J7** screen | ProtoSupplies [DSP-9](https://protosupplies.com/product/oled-1-3-128x64-i2c-blue-display/) (#43) + Adafruit 4397 Qwiic-to-sockets cable | $5.95 + not checked | |
+| **J6** shaker (only homes that need it) | Sonic Alert SS12V; 3.5 mm panel jack (Adafruit [4361](https://www.adafruit.com/product/4361)); 26 AWG wire | $17.99; $0.95 | Wire pad 1 (+) to the jack's tip |
+| **J11** LTE antenna | **New:** Taoglas FXUB66 flex antenna on u.FL (#58) | about $6-15 for both antennas at pilot quantity (unverified) | Stuck inside the right wall |
+| LoRa module's own socket | **New:** Molex 211140 915 MHz flex antenna (#58) | (above) | Stuck inside the left wall |
+| **J10** SIM | Hologram Hyper SIM | $3 + $1/month | Works at 1.8 V, which this board needs |
+| **J8** USB-C | A 5 V USB charger (1 A or more) and cable: Adafruit 501 + 4474, or the Raspberry Pi 15 W USB-C supply | $10.90 or $8.74 | The board draws up to 500 mA until firmware raises it to about 1 A |
+| Case | The case from `make_case.py` (STLs in `stl/`), 4 x M3 x 10 case screws, 4 x M2.5 x 6-8 mm self-tapping screws for the board: **nylon at H2** | | |
+| JLCPCB | Wio-SX1262 LoRa modules for the board: buy from Seeed and send them to JLCPCB, unless JLCPCB's $15.04 pre-order comes through | $4.39 each at Seeed | JLCPCB and LCSC show none in stock |
+
+**About $100-115 per beacon** for these, without the shaker (estimate), on top of the board itself (about $120 each for
+5) and the printed case. Most of it is the battery, siren, boost and USB power, which the LilyGO route needs too.
+
 ## Files
 | File | What |
 |---|---|
@@ -24,13 +51,13 @@ What it is, the part choices, certification, cost, risks and the recommendation:
 | `beacon-full-schematic.pdf` | The schematic, 8 pages |
 | `beacon-full-assembly.pdf` | Assembly drawing: every part's reference and outline |
 | `jlcpcb/beacon-full-gerbers.zip`, `jlcpcb/beacon-full-bom.csv`, `jlcpcb/beacon-full-cpl.csv` | Gerbers + drill files, parts list and placement file for JLCPCB (Standard PCBA). Connector positions are their pads' centre; rotations are KiCad's (check them in JLCPCB's preview) |
-| `case_plan.py`, `pictures/case-plan.png` | A box-level plan and fit check for a smaller case built around this board |
+| `make_case.py`, `stl/front.stl`, `stl/back.stl` | A printable two-part case around this board (140 x 126 x 65 mm inside) with fit checks; previews `pictures/case-overview.png`, `case-sections.png`. Not printed yet |
 | `pictures/board-top.png`, `board-bottom.png` | Renders |
 
 ## Checks (2026-11-28, KiCad 10.0.8, Freerouting 2.6.0)
 - **ERC:** 0 violations. **DRC** (with schematic parity, zones refilled): 0 errors, 0 warnings, 0 unconnected pads, 0
   parity issues. **Drill check:** 619/619 plated holes on copper. **Power-track widths, via-in-pad, BOM vs DESIGN.md:**
-  OK. **Case plan:** OK.
+  OK. **Case:** fit checks OK, both STLs watertight.
 - `build.py` exits non-zero if ERC or DRC finds an error, the drill check fails, a router-placed power track is
   necked down, a via sits in a pasted pad (other than the modem's and the amplifier's ground vias), or an IC's LCSC
   number in the BOM isn't in DESIGN.md's part table.
@@ -49,6 +76,7 @@ isn't needed. Otherwise Freerouting runs (3-15 minutes) with its window and usag
 no neck-down fallback; `--reroute` forces a fresh run. `--own-router` uses the repo's small grid router
 instead (it doesn't finish this board). Other options: `--no-route` (placement only), `--skip-exports`.
 
-The case plan needs the hardware venv (matplotlib): `hardware/.venv/bin/python hardware/beacon-full-pcb/case_plan.py
---png out.png`. It checks overlaps and antenna clearances and prints the antennas' distances from the front face and
-the HELP button.
+The case needs the hardware venv (manifold3d, numpy; matplotlib for previews):
+`hardware/.venv/bin/python hardware/beacon-full-pcb/make_case.py --preview hardware/beacon-full-pcb/pictures`. It writes
+`stl/front.stl` and `stl/back.stl`, checks the fit (overlaps, battery cradle and strap, antenna distances from metal,
+antenna lead slack) and prints the antennas' distances from the front face and the HELP button.

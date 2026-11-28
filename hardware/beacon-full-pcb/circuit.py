@@ -219,7 +219,7 @@ def power():
     add("#FLG3", s, "PWR_FLAG", "power:PWR_FLAG", "", {1: "VBUS"}, jlcpcb=False)
     add("#FLG4", s, "PWR_FLAG", "power:PWR_FLAG", "", {1: "VSYS"}, jlcpcb=False)
     add("#FLG5", s, "PWR_FLAG", "power:PWR_FLAG", "", {1: "VBAT_PROT"}, jlcpcb=False)
-    # mounting holes (M2.5, plain holes; the case plan's posts go here) and fiducials for JLCPCB's cameras
+    # mounting holes (M2.5, plain holes; make_case.py's posts go here) and fiducials for JLCPCB's cameras
     for k in range(1, 5):
         add("H%d" % k, s, "M2.5 mounting hole", "Mechanical:MountingHole", "MountingHole:MountingHole_2.7mm_M2.5", {},
             jlcpcb=False, mpn="none (hole)")

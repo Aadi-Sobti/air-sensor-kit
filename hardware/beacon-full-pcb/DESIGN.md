@@ -373,7 +373,7 @@ Last run 2026-11-28, KiCad 10.0.8 and Freerouting 2.6.0 (`build.py`):
   under 0.15 mm, trims hand-placed stubs the router didn't use, and drops ground stitching vias closer than 0.2 mm to
   another net. Freerouting's session file is kept (`beacon-full-routed.ses`, with a fingerprint of its input), so
   `build.py` rebuilds the same board without Freerouting until something that affects the copper changes.
-- **Case plan:** `case_plan.py` reports "case plan checks: OK" and prints the antenna distances above.
+- **Case:** `make_case.py` reports "fit checks: OK"; both STLs watertight (every edge shared by exactly two triangles).
 - **Not checked by software:** whether the board works. Checks don't judge noise, heat, RF matching or a footprint that
   is consistently wrong; that's the reviewer, the 1:1 footprint print and the bench.
 
@@ -436,8 +436,8 @@ the modem to its certified US bands.
 
 **Bedside and 20 cm:** every grant above assumes 20 cm from people. A nightstand box can count as "mobile" only if the
 design keeps the antennas 20 cm from where someone normally is: antennas at the back or side, away from the button
-face. In the case plan the LTE flex sits on the back half of the right wall (15 mm behind the front face, 26 mm from
-the HELP button) and the LoRa flex on the left wall (18 mm behind the front face): a 14 cm box can't keep 20 cm from a
+face. In the case the LTE flex sits on the back part of the right wall (12 mm behind the front face, 26 mm from the
+HELP button) and the 915 MHz flex on the back plate (65 mm behind the front face): a 14 cm box can't keep 20 cm from a
 hand on its buttons, so show photos to the lab early; "portable" would mean SAR testing (row above).
 
 **LilyGO vs this board for selling:** the LilyGO makes it harder (CE only, its RF layout and antenna aren't ours to
@@ -483,8 +483,9 @@ quotes.
 **Effort (estimate, for a first-timer):** checking footprints against real parts and JLCPCB's placement preview 5-10 h;
 finding and briefing a reviewer 3-5 h (their time 10-20 h, about $1-4k if paid); BOM, stock, consigning the Wio-SX1262
 and ordering 5-8 h; bring-up on a current-limited bench supply 20-40 h; firmware for the new charger, modem switch and
-LoRa RF_SW 20-40 h; LoRa protocol changes to fit the module's grant 10-30 h; a new case (STL, posts, antenna mounts)
-10-30 h; a second spin 10-30 h; certification paperwork and lab visits 20-60 h. **About 110-260 h over 3-6 months.**
+LoRa RF_SW 20-40 h; LoRa protocol changes to fit the module's grant 10-30 h; the new case (printing, test-fitting and
+adjusting the `make_case.py` draft) 10-30 h; a second spin 10-30 h; certification paperwork and lab visits 20-60 h.
+**About 110-260 h over 3-6 months.**
 
 **Risks, worst first:**
 1. **The SIM7080G footprint is drawn by hand.** My measurement of SIMCom's drawing (to scale) and an independent
@@ -510,29 +511,46 @@ LoRa RF_SW 20-40 h; LoRa protocol changes to fit the module's grant 10-30 h; a n
    replace parts that turned out not to exist or to be too slow; check their land patterns and pinout.
 9. **Cost:** more expensive at pilot sizes, as shown above.
 
-## Case plan
+## Case (`make_case.py`, `stl/front.stl` and `stl/back.stl`)
 
-`case_plan.py` places every part as a box in a proposed smaller case and checks overlaps and antenna clearances
-(`pictures/case-plan.png`). The printed case in `hardware/beacon-help-first/` is unchanged.
+`make_case.py` builds a printable two-part case around this board, with the same front-panel parts and sizes as the
+bench case (it reuses `hardware/beacon-help-first/make_case.py`'s part sizes; that case is unchanged), and checks the
+fit: no part overlaps another or the case, the battery cradle and strap path are clear, antennas keep their distance
+from metal, and the antenna leads reach with slack. **Not printed or test-fitted yet.**
 
-![Case plan](pictures/case-plan.png)
+![Case](pictures/case-overview.png)
 
-- **Size:** about **140 x 126 x 65 mm inside** (about 145 x 131 x 71 mm outside), against 150 x 130 x 75 mm inside
-  today (155 x 135 x 81 outside): about 21% less volume. The 60 mm-deep red button sets the depth, the front-panel parts set the width, and the 120 mm LTE flex
-  antenna sets the height. A full board alone can't make the box much smaller.
-- **Back plate:** the board in the upper part, parts facing the front, on 3 mm posts, its top edge 7 mm under the top
-  wall so the ESP32 antenna overhang fits; the battery in its cradle below it (as today); the shaker jack at the bottom
-  right.
-- **Antennas (#58):** the Taoglas FXUB66 LTE flex (120.4 x 50.4 mm) on the back half of the right wall (15 mm behind
-  the front face, 26 mm from the HELP button), at least 10 mm from metal and 19 mm from the board; the Molex 211140
-  915 MHz flex on the left wall (18 mm behind the front face); no SMA hole in the top any more.
-- **Screws:** M2.5 into posts at the board's four holes; **nylon at H2** (14 mm from the ESP32 antenna).
-- **USB-C:** through the left wall (the board's USB-C is on its left edge).
-- **Front panel and top:** as today (screen, light, speaker, buttons; siren under the top grille; SILENCE on top).
-- **Checks passed:** no overlaps; LTE and LoRa antennas at least 10 mm from metal; ESP32 antenna at least 15 mm from metal
-  parts, screw heads included. **Not met:** Espressif asks for 15 mm around the antenna in all directions, housing
-  included; the plan leaves about 1 mm to the top wall, 7 mm to the left wall and 3 mm to the back plate. Accepted
-  because Wi-Fi is for setup only; lowering the board would collide with the battery.
+![Case, top-down cuts](pictures/case-sections.png)
+
+- **Size:** **140 x 126 x 65 mm inside** (145 x 131 x 71 mm outside), against 150 x 130 x 75 mm inside for the bench
+  case (155 x 135 x 81 outside): about 21% less volume. The 60 mm-deep red button sets the depth, the front-panel parts
+  the width, and the board plus the 120 mm LTE flex antenna the height. Both STLs are watertight; the front prints on
+  its face (145 x 131 x 68 mm), the back plate on its outside face (6 mm), PETG or PLA, about the same plastic as the
+  bench case.
+- **Battery: lies flat on the floor**, under the red button's switch, in a cradle with end walls, a front stop and a
+  hook-and-loop strap through two floor slots. Not under the board as in the plan before: the board's battery socket J1
+  faces down from its bottom edge, and the plug needs about 10 mm below it. The pack's lead leaves its left end and
+  needs about 50 mm to reach J1 (**measure** the pack's lead).
+- **Board:** on the back plate, parts facing the front, on four 3 mm posts at H1-H4 with M2.5 self-tapping screws
+  (**nylon at H2**, 14 mm from the ESP32 antenna), 8 mm in from the left wall so the corner screw bosses clear it, its
+  top edge 7 mm under the top wall for the ESP32 antenna's overhang. Harness plugs (J4, J5, J9) have about 20 mm in
+  front of the board.
+- **USB-C:** through the left wall. The receptacle sits 7.8 mm inside the wall, so the opening is plug-sized (9 x 14 mm)
+  and the plug's overmold goes in part of the way; check with the cable you'll use.
+- **Antennas (#58):** the Taoglas FXUB66 LTE flex (120.4 x 50.4 mm, 150 mm lead) in a frame on the back part of the right
+  wall: 12 mm behind the front face, 26 mm from the HELP button, 11 mm from the board. The Molex 211140-0100 915 MHz flex
+  (100 mm lead) in a small frame on the back plate under the board, 65 mm behind the front face, so its lead rides with
+  the board when the case opens. No SMA hole in the top any more.
+- **Front panel and top:** as the bench case, re-placed for the smaller box: screen, light window, speaker grille,
+  green "I'm OK" button (its label recess is now to its right; the box is too short for one under it) and red "I need
+  help" button with its label recess above; siren under its grille and the SILENCE button on top; bed-shaker jack on the
+  back plate, right of the red button's switch.
+- **Checks passed:** no overlaps; LTE and LoRa antennas at least 10 mm from metal (the board counts as metal); ESP32
+  antenna at least 15 mm from metal parts, screw heads included; LTE lead 40 mm slack or more to open the case. **Not
+  met:** Espressif asks for 15 mm around the ESP32 antenna in all directions, housing included; the case leaves about
+  1 mm to the top wall, 14 mm to the left wall and 3 mm to the back plate. Accepted because Wi-Fi is for setup only.
+- **Before printing:** measure the parts marked MEASURE in the bench case's `Parts` (siren, screen, buttons) and the
+  battery's lead; the case's job here is to show the board fits a smaller box, not to replace the bench case.
 
 ## Bring-up and bench tests (before any home)
 
