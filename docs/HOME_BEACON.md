@@ -639,7 +639,8 @@ The research is summarized in `docs/PRODUCT_PLAN.md` § 6, with sources. In shor
 3. **Interviews:** 10–20 older residents and caregivers, a senior center, and a fire department or CERT team: what
    would they use, and what fields would responders really want?
 4. **Partner pilot:** with one fire-department or emergency-management partner in a wildland-edge community. Boulder
-   County / Front Range fits Fire Watch, with NYC as the smoke-awareness network. Apply for grant funding.
+   County / Front Range fits Fire Watch, with NYC as the smoke-awareness network. Apply for grant funding (leads:
+   `docs/BEACON_FUNDING.md`).
 
 ## 12. Costs at a glance
 | | Per beacon |
