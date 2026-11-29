@@ -122,6 +122,42 @@ server tries the next path and texts a helper.
   in 2027, once Iridium's satellite service for this chip has a US price and it's clear whether the network can wake a sleeping beacon. (Skylo through Soracom already costs $1.80 a month plus $0.80 per KB, with each session rounded up to 1 KB.) Never have a satellite modem check in every hour: on Skylo that would cost hundreds
   of dollars a month.
 
+## Everyday use: a daily "I'm OK" check-in (an idea, added 2026-11-28; founder decision #61)
+**Why:** the beacon matters on a few nights a year at most, so it's easy to unplug and hard to pay for. Medical-alert
+systems ($25–60 a month) feel useful every day because a fall can happen any day. Even so, only about 9% of US adults
+65 and older use one, by a commercial survey
+([TheSeniorList 2026](https://theseniorlist.com/research/medical-alert-device-consumer-usage-study)), and many agree
+to one only after a medical emergency
+([Harvard Health](https://www.health.harvard.edu/balance-and-mobility/choosing-a-high-tech-alerting-device)).
+
+**The idea:** once a day the person presses the green "I'm OK" button. If there's no press by a time the household
+picks, the beacon reminds them once. If there's still no press, their first helper gets a text saying they haven't
+checked in today.
+- **No new hardware:** the green button, the screen, the cell modem and the helper list are already there. Firmware
+  adds the schedule and the reminder; the Fire Watch server adds the missed-check-in rule and the text.
+- **Cost (estimate):** one tiny message a day, well inside the $1–3 a month of cell data already planned, and a few
+  cents of texts per missed check-in.
+- **It tests the beacon every day.** A press that arrives shows the button, the cell link and the server work, so a
+  beacon that goes quiet is noticed within a day, not on a fire night. It doesn't test the siren or the shaker (#52).
+  The household also keeps using the buttons, so pressing one at 3 a.m. isn't new.
+- **Rules it must keep:**
+  - A daily press is not a fire-time "I'm OK": it never counts toward the "OK" count for an alert
+    (`docs/PARTNER_VIEW.md`). A missed one means "hasn't checked in", never "needs help".
+  - It never sounds the siren or the shaker. The reminder stays quiet: the screen, and at most a soft chime.
+  - It's opt-in for each household, with a way to pause it (away, traveling), so helpers don't get texts while the
+    person is out.
+  - It doesn't make the beacon a monitoring service. Nobody watches it around the clock, and the household is told so.
+- **The founder decides:** whether to offer it, the times, the wording, the reminder sound and who gets the text. A
+  daily press is a new household step, and helpers get a new kind of text.
+- **Recommended:** build it after the alert path works and offer it to pilot homes as an opt-in. Count how many still
+  press after one month and after three.
+
+**Not fall detection.** Considered on 2026-11-28 and not recommended. It needs a second device worn on the body, with
+its own radio, battery, charging and waterproofing, false alarms, and RF-exposure (SAR) testing for a body-worn
+radio. Fall products are also sold on a staffed answering service around the clock, which the beacon doesn't have
+and must not claim to have (it never calls 911). If falls matter later, partner with a medical-alert company that has
+the pendant and the call center, and bring the wildfire alerts.
+
 ## Build order (all after v1 ships)
 0. **Founder, $0: one county conversation and one partner conversation.**
    - **County:** do you send warnings (not just orders) through IPAWS? Which alert system do you use, and would you give
@@ -157,6 +193,7 @@ server tries the next path and texts a helper.
 - Let a county-wide weather-radio alert set off the full siren, or put a weather radio in every box.
 - Build the many-device version for the pilot: two boards, pendants, separate bedside units. It's too much to build and
   support.
+- Add fall detection: it needs a worn device and a staffed answering service (see "Everyday use").
 - Ship stock Meshtastic for help presses with a shared channel key: anyone with the key could fake a press.
 - Install a box in a no-signal seasonal or rental cabin that would look like it works.
 - Buy satellite hardware before counting no-signal homes.
@@ -185,6 +222,7 @@ server tries the next path and texts a helper.
   - **#37:** kept, since the LoRa chip is on every board.
 - **Who pays monthly cell fees:** recommended $0 for households, about $12–36 per beacon a year from grants, with a plan
   so beacons don't go dark without warning.
+- **#61:** offer the daily "I'm OK" check-in (opt-in, firmware and server only; see "Everyday use").
 - **Alert levels:** wording, sounds, night behavior, the night-wake budget and the "Get ready" duration rule.
   Recommended: switch on only after a silent season.
 - **#31:** bed shaker plus low tone and spoken message instead of a strobe, after the bedroom wake test.
