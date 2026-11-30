@@ -77,8 +77,7 @@ plus the board itself. The modules and speaker are needed on perfboard too.
 ## Ordering from JLCPCB (founder steps; nothing has been ordered)
 1. **Before ordering:** the perfboard bench units pass the bench tests in DESIGN.md, and an experienced engineer has
    looked over the schematic PDF and the board (`docs/BEACON_PCB.md` step 6).
-2. **Account:** JLCPCB needs an account. Under 18, its terms need a parent's or guardian's permission, or an adult
-   officer of the nonprofit can order. Payment is yours.
+2. **Account:** JLCPCB needs an account; read its terms first (they include an age rule). Payment is yours.
 3. **Board:** upload `jlcpcb/beacon-driver-gerbers.zip`. Settings: 2 layers, 70 × 50 mm, 1.6 mm, 1 oz copper,
    lead-free HASL, quantity 5.
 4. **Assembly:** turn on PCB Assembly, **Economic**, top side, 5 boards. Upload `beacon-driver-bom.csv` and

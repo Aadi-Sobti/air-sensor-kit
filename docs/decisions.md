@@ -2,6 +2,8 @@
 
 Agent: when the founder decides something, move it from Open to Decided with the date and reason.
 Never act on an Open item without asking (the founder makes these calls).
+Organisation, legal and money decisions (legal structure, state, board, grants, budgets, strategy) are kept in the
+project's private repository, checked out at `private/` (ignored here). Both files share one numbering.
 
 ## Decided
 | Date | Decision | Why |
