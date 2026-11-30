@@ -118,7 +118,7 @@ Amazon require an app and an account. An app is an **optional extra**:
 | Phone app | none | **v1 board (no Bluetooth):** the app joins the sensor's setup hotspot by itself and skips the "Join network" step. **v2 board (Bluetooth):** iRobot-style tap-to-set-up |
 | Manage (`/my`) | Yes, installable web app | Same features, plus app notifications |
 
-**The app** would be a Flutter app (the same skills as Fire Watch) under the nonprofit's own developer accounts.
+**The app** would be a Flutter app (the same skills as Fire Watch) under its own developer accounts.
 **(decision #22)** Build it only if the M10 first-user tests show setup trouble. It adds store reviews, a second
 codebase and privacy labels.
 
@@ -176,8 +176,8 @@ cost of thousands of dollars; get quotes). The Home Beacon section of `FUTURE.md
 - **Supply chain:** Espressif isn't on the FCC "Covered List" (checked 2026-11-25, list updated 2026-08-20).
   Re-check before each production run.
 
-### Market and pricing
-Market and pricing notes are kept privately (decision #24). What the finished sensor should do:
+### What it should do
+Price: decision #24. The finished sensor:
 - needs no app or account;
 - has no monthly fee;
 - goes on a community map;
@@ -190,7 +190,7 @@ run its A/B check on our data. Either use **two sensors in the outdoor product**
 EPA's data acceptance protocol another way.
 
 ## 5. Family and "loved ones" alerts
-**(decision #26.)** Recommended: build it into Fire Watch first, and make a separate nonprofit app later with the Home Beacon.
+**(decision #26.)** Recommended: build it into Fire Watch first, and make a separate app later with the Home Beacon.
 - **"Places I watch":** extra places in Fire Watch, such as a parent's home.
 - **"Let my family know":** confirmed fires near my home, plus "I'm OK / I need help", go to invited family.
 - **Text messages** for family without the app.
@@ -248,7 +248,7 @@ must be built **with** agencies, not around them. The partner view's design is i
   self-sufficient for 72 hours (California's registry guidance requires this).
 
 **First founder-only steps:**
-- talk to NYC Emergency Management and a fire department or CERT program in the pilot county about what fields
+- talk to NYC Emergency Management and a fire department or CERT program in each pilot county about what fields
   they'd use;
 - ask RapidSOS about partner eligibility.
 

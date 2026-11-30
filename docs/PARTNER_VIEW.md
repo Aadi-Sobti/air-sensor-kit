@@ -136,7 +136,8 @@ example data only.
   the law in each state where a pilot runs.
 - **Likely not covered:** HIPAA probably doesn't apply to us, and California's CCPA generally doesn't cover
   nonprofits.
-- **Colorado's privacy law** covers nonprofits only above 100,000 Colorado consumers a year.
+- **Some state privacy laws** cover nonprofits above a size threshold (for example, Colorado's starts at 100,000
+  Colorado consumers a year), so check each pilot state.
 - **The FTC's health-breach rule** can apply to nonprofits. Whether it applies depends on whether this counts as a
   "personal health record", so ask a lawyer.
 - **Gate codes** are the most sensitive field: hidden until tapped, and each reveal is logged. Founder decides.

@@ -13,7 +13,7 @@ See `docs/PRODUCT_PLAN.md` (2026-11-25): printed case, "may need a replacement" 
 a sellable v2 (ESP32-C3 module, FCC SDoC), family alerts, and a safe path for "I need help" to reach responders (never auto-dial 911).
 
 ## Phase 3: Fire Watch and Alerts integration
-Fire Watch is the founder's iOS and Android app (App Store id 6741443286, Android `com.aadisobti.firewatch`, v1.1.0, English) on Firebase.
+Fire Watch is a separate iOS and Android app (App Store id 6741443286, Android `com.aadisobti.firewatch`, v1.1.0, English) on Firebase.
 **Product shape (decided 2026-11-25):** two products that link together. The sensor never needs an app; Fire Watch adds sensor
 features for people who already use it.
 **What it does today** (App Store listing, read 2026-11-22):
@@ -48,8 +48,8 @@ compare flagged events with real fire records (e.g. NYC fire dispatch open data;
 publish the numbers (fires caught, false alarms per month). Turn on alerts only if the founder approves those numbers.
 
 ### Outside data sources (so Fire Watch isn't limited to where our sensors are)
-Checked 2026-11-22 from each provider's docs; re-verify terms and prices before building. Fire Watch is a commercial
-app, so check each license's **commercial-use** terms.
+Checked 2026-11-22 from each provider's docs. Re-verify terms and prices before building, and check whether each
+license allows use in an app listed in the app stores (some limit commercial use or resale).
 | Source | What | Access / cost | Use in Fire Watch | Watch out |
 |---|---|---|---|---|
 | NASA FIRMS | Satellite hotspots | Free key (already used) | Possible fires | Lag up to ~3 h outside the US/Canada; misses small or cloud-covered fires |
