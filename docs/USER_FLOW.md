@@ -6,7 +6,7 @@ Changes need founder approval. `<site>` = the project's domain (TBD). `[color]` 
 ## Recipient (no tech knowledge assumed)
 
 **In the box:** air sensor (blue box) with its cable · small adapter board · WiFi board · 4 colored wires ·
-USB cable · weatherproof box + tubing · instruction card. **Front:** setup steps + the setup QR sticker + the
+USB cable · weatherproof box + tubing · instruction card. **Front:** setup steps + the **SETUP** QR sticker + the
 sensor's code (e.g. `K7Q2MX`). **Back:** "Keep this card": the **Manage my sensor** QR + the private owner code
 (e.g. `7KQ2-MX4P-R9`) + troubleshooting.
 **They need:** home WiFi (2.4 GHz, like almost every home router) and either a computer with Chrome or
@@ -33,7 +33,7 @@ Edge, or any smartphone. A phone charger plug for the final spot (decision #11).
 **B. With a phone (any phone, no app)**
 1. Put the sensor in its spot and plug it into a phone charger in the wall. The light blinks slowly.
    (Set up before, somewhere else? It blinks fast at first. Wait about 3 minutes, until it double-blinks.)
-2. Open your phone's camera, point it at the QR sticker, and tap **Join**.
+2. Open your phone's camera, point it at the **SETUP** QR sticker, and tap **Join**.
 3. A setup page opens by itself. Pick your WiFi, type its password, type your address, and choose
    **Outside** or **Inside**. Tap **Connect**.
 4. After about 20 seconds you'll see **You're all set!** Close the lid.
@@ -56,12 +56,14 @@ Edge, or any smartphone. A phone charger plug for the final spot (decision #11).
     reconnects by itself. Just update the address at `<site>/my` (Settings → **Update address**).
   - **With a computer:** plug the sensor into the computer and go to `<site>/setup` (Part 2 A). This works any time. If
     the new WiFi doesn't connect, nothing changes.
-  - **With a phone:** plug the sensor in at the new place (lid open) and wait about 3 minutes, until the light
-    double-blinks. It's waiting for new WiFi. Scan the **SETUP** sticker and do Part 2 B from step 2. The setup WiFi
-    stays on for 15 minutes. If you miss it, unplug the sensor and plug it back in.
+  - **With a phone:** unplug the sensor and plug it in again (at the new place, or at home after a router change),
+    lid open, and wait about 3 minutes, until the light double-blinks. It's waiting for new WiFi. Scan the **SETUP**
+    sticker and do Part 2 B from step 2. The setup WiFi stays on for 15 minutes. If you miss it, unplug the sensor
+    and plug it back in.
   - **Last resort: same home, new WiFi, phone only** (the old WiFi still works, so the setup WiFi never opens): hold
     the board's **FLASH** button for 5 seconds while it's running. Never hold it while plugging in. The light then
-    blinks slowly. Scan the **SETUP** sticker and do Part 2 B from step 2. This erases the saved WiFi and address only.
+    blinks slowly. Scan the **SETUP** sticker and do Part 2 B from step 2. This erases only the saved WiFi. Your codes,
+    readings and map spot stay; you'll type the address again.
 
 ### If something goes wrong (printed on the card's back)
 | What you see | What to do |
@@ -72,7 +74,7 @@ Edge, or any smartphone. A phone charger plug for the final spot (decision #11).
 | (Phone) setup page doesn't open | Open your phone's WiFi settings and pick `<Prefix>-Setup-<code>`. If it still doesn't open, turn off mobile data for a minute. |
 | Your WiFi isn't in the list | Move closer to the router. If your WiFi name ends in "5G", pick the other one. WiFi that makes you log in on a web page (some apartments, schools) won't work. |
 | "That password didn't work" | Retype it. Capital letters matter. |
-| Light double-blinks later | The sensor lost WiFi or internet. Check your router; it reconnects by itself. Just moved? It's waiting for new WiFi: scan the SETUP sticker. |
+| Light double-blinks later | The sensor lost WiFi or internet. Check your router; it reconnects by itself. Just moved or got a new router? Unplug it, plug it back in, wait about 3 minutes, then scan the **SETUP** sticker. |
 | Lost the card / owner code | Plug the sensor into a computer, go to `<site>/setup`, and choose **Get a new owner code**. The old code stops working. |
 | Still stuck | Contact info on the card. |
 

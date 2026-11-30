@@ -8,13 +8,14 @@ wiring diagram is the site page `/guide` (`?lang=es` for Spanish); the card coul
 Changes vs USER_FLOW (need approval):
 - Phone step 3 adds a fallback for the founder's 2026-11-22 iPhone run, where the page didn't open by itself:
   "If no page opens, open your web browser and go to any website."
-- Back, moving / new WiFi (founder decision 2026-11-30; same meaning as USER_FLOW, shortened): same router → "update your
-  address at <site>/my"; computer → <site>/setup; phone → "wait about 3 minutes until the light double-blinks, then scan
-  the SETUP sticker" (replug after 15 minutes); FLASH only as the last resort ("while it's running, never while plugging
-  in"; the light then blinks slowly). The intro also lists "update your address".
-- Back, double-blink row adds "Just moved? It's waiting for new WiFi: scan the SETUP sticker." The "No light" row adds
-  "Held FLASH while plugging in? Unplug and plug in again." (both now match USER_FLOW).
-- Back (Spanish): a troubleshooting section, the same rows as the English back.
+- Back, the "Moving or new WiFi" lines are shorter than USER_FLOW's (same meaning, same order; founder decision
+  2026-11-30). The card leaves out some of USER_FLOW's extra notes, such as "it's waiting for new WiFi" and what the
+  FLASH long-press erases.
+
+Updated 2026-11-30 to match USER_FLOW (decision 2026-11-30), so not card-only changes: the back's intro lists "update
+your address"; the "No light" row adds "Held FLASH while plugging in?"; the double-blink row adds "Just moved or got a
+new router?"; the phone moving line covers a router change and keeps "with the lid open"; the last-resort line keeps
+"old WiFi still works". The Spanish back now has the same troubleshooting rows as the English back.
 
 ---
 
@@ -60,15 +61,16 @@ Tap **Add to Home Screen** to keep it like an app. No account needed. **Keep thi
   Still nothing? Turn off mobile data for a minute.
 - **Your WiFi isn't listed:** move closer to the router. If its name ends in "5G", pick the other one.
 - **"That password didn't work":** retype it. Capital letters matter.
-- **Light double-blinks later:** your WiFi or internet is down. It reconnects by itself. Just moved? It's waiting for
-  new WiFi: scan the SETUP sticker.
+- **Light double-blinks later:** your WiFi or internet is down. It reconnects by itself. Just moved or got a new
+  router? Unplug it, plug it back in, wait about 3 minutes, then scan the SETUP sticker.
 - **Moving or new WiFi:**
   - Same router at the new place? It reconnects by itself. Just update your address at **<site>/my**.
   - Computer: plug the sensor into it and go to **<site>/setup**.
-  - Phone: plug it in at the new place and wait about 3 minutes, until the light double-blinks. Then scan the SETUP
-    sticker. It waits 15 minutes; missed it? Unplug and plug in again.
-  - Last resort (same home, new WiFi, phone only): hold the board's FLASH button for 5 seconds while it's running,
-    never while plugging in. The light blinks slowly. Then scan the SETUP sticker.
+  - Phone: unplug it and plug it in again (at the new place, or at home after a router change) with the lid open.
+    Wait about 3 minutes, until the light double-blinks. Then scan the SETUP sticker. The setup WiFi stays on
+    15 minutes; missed it? Unplug and plug in again.
+  - Last resort (same home, new WiFi, old WiFi still works, phone only): hold the board's FLASH button for 5 seconds
+    while it's running, never while plugging in. The light blinks slowly. Then scan the SETUP sticker.
 - **Lost this card:** plug the sensor into a computer, go to <site>/setup, and choose **Get a new owner code**.
 
 ---
@@ -116,13 +118,15 @@ borrar tus datos. Toca **Agregar a pantalla de inicio** para tenerlo como una ap
 - **Tu WiFi no aparece:** acércate al router. Si su nombre termina en "5G", elige el otro.
 - **"Esa contraseña no funcionó":** escríbela otra vez. Las mayúsculas importan.
 - **Más tarde la luz parpadea dos veces:** tu WiFi o internet no funciona. Se vuelve a conectar solo. ¿Te acabas de
-  mudar? Está esperando el WiFi nuevo: escanea la etiqueta SETUP.
+  mudar o cambiaste de router? Desconéctalo, vuelve a conectarlo, espera unos 3 minutos y escanea la etiqueta SETUP.
 - **Si te mudas o cambias de WiFi:**
   - ¿El mismo router en el lugar nuevo? Se conecta solo. Solo actualiza tu dirección en **<site>/my**.
   - Computadora: conecta el sensor a la computadora y ve a **<site>/setup**.
-  - Teléfono: conéctalo en el lugar nuevo y espera unos 3 minutos, hasta que la luz parpadee dos veces. Luego escanea
-    la etiqueta SETUP. Espera 15 minutos; ¿se te pasó? Desconéctalo y vuelve a conectarlo.
-  - Último recurso (misma casa, WiFi nuevo, solo teléfono): mantén presionado el botón FLASH de la placa por
-    5 segundos mientras funciona, nunca al conectarlo. La luz parpadea despacio. Luego escanea la etiqueta SETUP.
+  - Teléfono: desconéctalo y vuelve a conectarlo (en el lugar nuevo, o en casa después de cambiar de router) con la
+    tapa abierta. Espera unos 3 minutos, hasta que la luz parpadee dos veces. Luego escanea la etiqueta SETUP. El WiFi
+    de configuración queda encendido 15 minutos; ¿se te pasó? Desconéctalo y vuelve a conectarlo.
+  - Último recurso (misma casa, WiFi nuevo, el WiFi anterior todavía funciona, solo teléfono): mantén presionado el
+    botón FLASH de la placa por 5 segundos mientras funciona, nunca al conectarlo. La luz parpadea despacio. Luego
+    escanea la etiqueta SETUP.
 - **Perdiste esta tarjeta:** conecta el sensor a una computadora, ve a <site>/setup y elige **Obtener un código de
   dueño nuevo**.

@@ -92,5 +92,7 @@ It prints the size and fit checks, and exits with an error if a part overlaps. T
 ## Not covered
 - **Other boards:** the narrow NodeMCU "Amica" (CP2102, 49 × 26 mm) doesn't fit the LoLin holders. Kits buy LoLin
   CH340 boards.
-- **The FLASH button** is inside the case. For "new WiFi with a phone", open the case first.
+- **The FLASH button** is inside the case. It's only needed for the last-resort WiFi change (same home, old WiFi
+  still works, phone only). After a move or a router change, unplug the sensor, plug it back in, and wait about
+  3 minutes. Open the lid to see the double blink, or just scan SETUP after 3 minutes.
 - **The status light** isn't visible once the case is closed. The setup page and `/my` show the status instead.
