@@ -28,8 +28,7 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] 👤 Help-First beacon (later phase): print the case (`hardware/beacon-help-first/stl/`), then measure the parts on
       arrival (buy list "Measure when the parts arrive": shaker current and plug polarity, SILENCE button, holder height).
 - [ ] 👤 Beacon driver PCB (`hardware/beacon-driver-pcb/`), before ordering: run the bench tests in DESIGN.md on the
-      perfboard units; get an experienced engineer to look over the schematic and board; a JLCPCB account (read its terms,
-      including the age rule); decisions #50–#54. Optional:
+      perfboard units; get an experienced engineer to look over the schematic and board; a JLCPCB account; decisions #50–#54. Optional:
       `brew install --cask kicad` in your own terminal (needs your password) to open the design in KiCad.
 - [x] 👤 JLCPCB order: corrected CPL re-uploaded by the founder 2026-11-30; the agent checked the preview (every
       transistor's pin 1, diode bands, C1 +, J1/J3/J4/J5 on their holes and facing the right way).

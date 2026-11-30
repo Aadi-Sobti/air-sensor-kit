@@ -256,7 +256,7 @@ JLCPCB makes the board and fits all the small parts on one side. You then solder
 - **JLCPCB Economic PCBA:** 2-layer, 1.6 mm, 1 oz, lead-free HASL finish, top-side assembly, 5 boards for spin 1, DDP (duty paid at checkout), "confirm parts placement" ticked.
   - It fits this board: 70 × 50 mm, single-sided placement, 2–50 boards. It has the lowest published fees and a 1–3 day build.
   - **Before paying, check every polarized part in JLCPCB's placement preview:** Q11/Q16 pin 1, the SOT-23s, J5, the diode cathode bands and C1's +. The CPL is fitted to JLCPCB's own footprints (fix 17), so nothing should need turning; if something does, fix the file and upload it again, because edits made in JLCPCB's placement tool were reset when the order went back through its Bill of Materials step.
-  - Read JLCPCB's account terms first; they include an age rule.
+  - Read JLCPCB's account terms first.
 - **Not PCBWay's $29 offer:** it caps through-hole joints at 100 per order, and 5 boards × 28 joints = 140.
 - **Fallback:** OSH Park bare boards (US-made, no tariff), hand-assembled. But the DFN AON7421 needs hot air, so that route would need SOT-23 swaps.
 - **US duty:** an assembled board is classed under 8531.90.90 or 8543.90.88, not 8534 (which is bare boards). The legal rate is 25% + 12.5% = 37.5%; JLCPCB lists about 35%. A USTR proposal could add 0–7.5 points after its January hearing.
@@ -329,7 +329,7 @@ See the buy-list rows in this package. In short:
 - **Spin-1 limit:** firmware can't see a tripped F1/F2 or a missing 12 V, so plan a periodic audible self-test.
 
 ## Decisions for you
-Decided 2026-11-27: pin plan (#46), high-side shaker (#47), silence button (#48), bench-unit protector (#49); case end stops added. Still open, in `docs/decisions.md`: #50 shaker fuse after measuring the shaker, #51 the order gate (and the fallback if a shorted jack trips the pack), #52 fault visibility, #53 a spin-2 12 V kill switch, #54 the JLCPCB order option and quantity. The LilyGO − lead follows #45 (the holder's − tab). Founder steps (in `docs/PLAN.md`): the bench tests, an engineer's review, and the JLCPCB account (read its terms, including the age rule).
+Decided 2026-11-27: pin plan (#46), high-side shaker (#47), silence button (#48), bench-unit protector (#49); case end stops added. Still open, in `docs/decisions.md`: #50 shaker fuse after measuring the shaker, #51 the order gate (and the fallback if a shorted jack trips the pack), #52 fault visibility, #53 a spin-2 12 V kill switch, #54 the JLCPCB order option and quantity. The LilyGO − lead follows #45 (the holder's − tab). Founder steps (in `docs/PLAN.md`): the bench tests, an engineer's review, and the JLCPCB account.
 
 ## Not verified
 - The routing was done by this repo's own small router (`route.py`), not by hand or by Freerouting: have an experienced engineer look over it before ordering (BEACON_PCB.md step 6).

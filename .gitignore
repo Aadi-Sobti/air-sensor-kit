@@ -53,5 +53,5 @@ web/public/fw/
 fp-info-cache
 hardware/beacon-driver-pcb/*.rpt
 hardware/beacon-driver-pcb/jlcpcb/gerbers/
-# private repository (organisation, legal and money documents), checked out here
+# separate private repository, checked out here
 /private/
