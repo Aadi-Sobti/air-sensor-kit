@@ -133,7 +133,7 @@ example data only.
   through a written agreement (an MOU). The agreement should require deletion after the incident and say whether the
   data may go into the agency's CAD files.
 - **An agency's copy may become a public record** unless state law exempts it, as Florida's registry law does. Check
-  California, Colorado and New York.
+  the law in each state where a pilot runs.
 - **Likely not covered:** HIPAA probably doesn't apply to us, and California's CCPA generally doesn't cover
   nonprofits.
 - **Colorado's privacy law** covers nonprofits only above 100,000 Colorado consumers a year.

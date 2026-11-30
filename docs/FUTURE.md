@@ -48,8 +48,8 @@ compare flagged events with real fire records (e.g. NYC fire dispatch open data;
 publish the numbers (fires caught, false alarms per month). Turn on alerts only if the founder approves those numbers.
 
 ### Outside data sources (so Fire Watch isn't limited to where our sensors are)
-Checked 2026-11-22 from each provider's docs; re-verify terms and prices before building. Fire Watch's App Store
-seller is an LLC, so check whether each license treats it as **commercial** use.
+Checked 2026-11-22 from each provider's docs; re-verify terms and prices before building. Fire Watch is a commercial
+app, so check each license's **commercial-use** terms.
 | Source | What | Access / cost | Use in Fire Watch | Watch out |
 |---|---|---|---|---|
 | NASA FIRMS | Satellite hotspots | Free key (already used) | Possible fires | Lag up to ~3 h outside the US/Canada; misses small or cloud-covered fires |
@@ -111,7 +111,7 @@ Safety text: always "evacuate first"; never a smoke alarm replacement.
 
 **Validate before building:** (1) interview 10–20 older residents, caregivers, a senior center, and a fire department
 or CERT team; (2) 5 Meshtastic prototypes in one neighborhood, measuring range and alert delivery with WiFi off;
-(3) a pilot in one wildland-edge community with a fire-department partner, then grant funding.
+(3) a pilot in one wildland-edge community with a fire-department partner.
 
 **Design choice first (open, founder):** the alarm must be **indoors** to wake people, but the smoke sensor is best
 **outdoors**. Recommended: **two boxes**, the v1 kit stays outside as the sensor and the beacon is an indoor alarm
