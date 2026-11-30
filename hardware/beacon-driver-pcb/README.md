@@ -115,6 +115,12 @@ which JLCPCB applies to its own footprints. In the preview, Q11 and Q16 were a q
 off and J5 backwards. Turning them in JLCPCB's tool worked, but was undone when the order went back through the Bill
 of Materials step. **Before paying: on the Bill of Materials step, use "Upload BOM/CPL" to upload the corrected
 `jlcpcb/beacon-driver-cpl.csv` (and the same BOM), then check the preview against step 5.** The Gerbers didn't change.
+Done the same day: the founder re-uploaded the corrected CPL with the same BOM (23 of 23 parts matched, C1 still
+C2836443), and the preview was checked part by part in 2D, where JLCPCB draws its own pads over ours. Q11, Q14
+and Q16 have their pin-1 dots where ours are; Q12, Q13 and Q15 have two leads on top and one below, on our pads.
+D1 has its cathode band on the right; D2 and TVS1 on the left. C1 has its + on the left. J1 and J3 face the right
+edge, J4 sits centred on its holes, and J5 is turned 180° with its deep side down. Still to do before paying:
+Product Description, save to cart, DDP checkout, and JLCPCB's DFM placement review after ordering.
 
 Cost estimate (not a quote): about $64 for 5 assembled boards before duty and shipping, about $100–117 delivered; see
 DESIGN.md.
