@@ -133,7 +133,8 @@ the applicant; for AARP a fire protection district or the county counts.
    spring 2027 request for proposals.
 3. **By January 2027:** decide who would apply (our own 501(c)(3), a fiscal sponsor, or a fire protection district
    or the county as a partner). AARP and Larimer County open in January and both need one.
-4. **January-March 2027:** apply to the AARP Community Challenge and, for Larimer homes, Larimer County's Community
+4. **January-March 2027:** apply to the AARP Community Challenge (draft application:
+   `docs/AARP_COMMUNITY_CHALLENGE_2027.md`, decision #62) and, for Larimer homes, Larimer County's Community
    Mitigation Grant, for the Leave-Early Plan rather than beacons. Only if v1 has shipped or the founder chooses to
    start the Leave-Early Plan earlier (#27).
 5. Ask SENSE Colorado whether it supplies bed shakers.
