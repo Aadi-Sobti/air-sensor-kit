@@ -1,0 +1,512 @@
+{
+ "source": "JLCPCB parts library footprint previews (jlcpcb.com/partdetail/<LCSC number>, 'PCB Footprint or Symbol'), read 2026-11-30",
+ "units": "mm; y grows downward; pad centres relative to JLCPCB's footprint origin, at JLCPCB rotation 0",
+ "rotation": "JLCPCB turns its footprint counter-clockwise (seen from the top) by the CPL's Rotation, like KiCad. Checked on this board: the pin-1 marks in JLCPCB's preview sat where that predicts for Q11, Q12-Q15 and Q16",
+ "parts": {
+  "C2836443": {
+   "package": "CAP-SMD_BD6.3-L6.6-W6.6-LS7.2-FD",
+   "pads": [
+    [
+     "2",
+     2.669,
+     0
+    ],
+    [
+     "1",
+     -2.67,
+     0
+    ]
+   ],
+   "note": "100 uF can. + marking and bevelled corners beside pin 1 = +, as in KiCad"
+  },
+  "C15850": {
+   "package": "C0805",
+   "pads": [
+    [
+     "2",
+     1.001,
+     0
+    ],
+    [
+     "1",
+     -1.001,
+     0
+    ]
+   ]
+  },
+  "C14663": {
+   "package": "C0603",
+   "pads": [
+    [
+     "2",
+     0.701,
+     0
+    ],
+    [
+     "1",
+     -0.701,
+     0
+    ]
+   ]
+  },
+  "C28323": {
+   "package": "C0805",
+   "pads": [
+    [
+     "2",
+     1.001,
+     0
+    ],
+    [
+     "1",
+     -1.001,
+     0
+    ]
+   ]
+  },
+  "C57112": {
+   "package": "C0603",
+   "pads": [
+    [
+     "2",
+     0.701,
+     0
+    ],
+    [
+     "1",
+     -0.701,
+     0
+    ]
+   ]
+  },
+  "C2480": {
+   "package": "SMA_L4.2-W2.6-LS5.0-RD_1",
+   "pads": [
+    [
+     "2",
+     1.966,
+     0
+    ],
+    [
+     "1",
+     -1.966,
+     0
+    ]
+   ],
+   "note": "SS14. Silk bar beside pin 1, so pin 1 = cathode, as in KiCad"
+  },
+  "C2977524": {
+   "package": "F1206",
+   "pads": [
+    [
+     "1",
+     -1.445,
+     0
+    ],
+    [
+     "2",
+     1.445,
+     0
+    ]
+   ]
+  },
+  "C883126": {
+   "package": "F1206",
+   "pads": [
+    [
+     "1",
+     -1.445,
+     0
+    ],
+    [
+     "2",
+     1.445,
+     0
+    ]
+   ]
+  },
+  "C173752": {
+   "package": "CONN-TH_S2B-PH-K-S-LF-SN",
+   "pads": [
+    [
+     "1",
+     1.001,
+     0
+    ],
+    [
+     "2",
+     -1.001,
+     0
+    ]
+   ],
+   "note": "S2B-PH-K-S battery socket, centred between its pins (KiCad's origin is pin 1)"
+  },
+  "C5372874": {
+   "package": "HDR-TH_14P-P2.54-H-F-R2-C7-W9.0",
+   "pads": [
+    [
+     "1",
+     7.62,
+     -1.27
+    ],
+    [
+     "2",
+     7.62,
+     1.27
+    ],
+    [
+     "3",
+     5.08,
+     -1.27
+    ],
+    [
+     "4",
+     5.08,
+     1.27
+    ],
+    [
+     "5",
+     2.54,
+     -1.27
+    ],
+    [
+     "6",
+     2.54,
+     1.27
+    ],
+    [
+     "7",
+     0,
+     -1.27
+    ],
+    [
+     "8",
+     0,
+     1.27
+    ],
+    [
+     "9",
+     -2.54,
+     -1.27
+    ],
+    [
+     "10",
+     -2.54,
+     1.27
+    ],
+    [
+     "11",
+     -5.08,
+     -1.27
+    ],
+    [
+     "12",
+     -5.08,
+     1.27
+    ],
+    [
+     "13",
+     -7.62,
+     -1.27
+    ],
+    [
+     "14",
+     -7.62,
+     1.27
+    ]
+   ],
+   "note": "2x7 right-angle IDC header, centred (KiCad's origin is pin 1)"
+  },
+  "C144397": {
+   "package": "CONN-TH_6P-P2.50_B6B-XH-A-LF-SN",
+   "pads": [
+    [
+     "1",
+     -6.252,
+     0
+    ],
+    [
+     "2",
+     -3.75,
+     0
+    ],
+    [
+     "3",
+     -1.248,
+     0
+    ],
+    [
+     "4",
+     1.252,
+     0
+    ],
+    [
+     "5",
+     3.751,
+     0
+    ],
+    [
+     "6",
+     6.25,
+     0
+    ]
+   ],
+   "note": "B6B-XH-A, centred (KiCad's origin is pin 1)"
+  },
+  "C131342": {
+   "package": "CONN-TH_B6B-PH-K-S",
+   "pads": [
+    [
+     "6",
+     -5.001,
+     -0.001
+    ],
+    [
+     "5",
+     -2.999,
+     -0.001
+    ],
+    [
+     "4",
+     -1,
+     -0.001
+    ],
+    [
+     "3",
+     0.999,
+     -0.001
+    ],
+    [
+     "2",
+     3,
+     -0.001
+    ],
+    [
+     "1",
+     4.999,
+     -0.001
+    ]
+   ],
+   "note": "B6B-PH-K-S, centred, pin 1 on the right at rotation 0 (KiCad's origin is pin 1)"
+  },
+  "C115842": {
+   "package": "PQFN-8_L3.1-W3.1-P0.65-LS3.3-BL",
+   "pads": [
+    [
+     "1",
+     -0.975,
+     1.501
+    ],
+    [
+     "2",
+     -0.325,
+     1.501
+    ],
+    [
+     "3",
+     0.325,
+     1.501
+    ],
+    [
+     "4",
+     0.975,
+     1.501
+    ],
+    [
+     "5",
+     0.975,
+     -1.499
+    ],
+    [
+     "6",
+     0.325,
+     -1.499
+    ],
+    [
+     "7",
+     -0.325,
+     -1.499
+    ],
+    [
+     "8",
+     -0.975,
+     -1.499
+    ],
+    [
+     "8",
+     0,
+     -0.399
+    ]
+   ],
+   "fit_pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "alias": {
+    "6": "5",
+    "7": "5",
+    "8": "5"
+   },
+   "note": "AON7421. JLCPCB has pins 1-4 (S S S G) along the bottom at rotation 0; KiCad has them down the left, so the CPL needs a quarter-turn. JLCPCB numbers the drain leads 5-8 and the exposed pad 8; all are our one drain pad 5"
+  },
+  "C20917": {
+   "package": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+   "pads": [
+    [
+     "1",
+     1.001,
+     0.95
+    ],
+    [
+     "2",
+     1.001,
+     -0.95
+    ],
+    [
+     "3",
+     -1.001,
+     0
+    ]
+   ],
+   "note": "AO3400A SOT-23. JLCPCB has pins 1-2 on the right and 3 on the left at rotation 0: a half-turn from KiCad"
+  },
+  "C5375464": {
+   "package": "R2512",
+   "pads": [
+    [
+     "2",
+     3.066,
+     0
+    ],
+    [
+     "1",
+     -3.066,
+     0
+    ]
+   ]
+  },
+  "C25804": {
+   "package": "R0603",
+   "pads": [
+    [
+     "2",
+     0.754,
+     0
+    ],
+    [
+     "1",
+     -0.754,
+     0
+    ]
+   ]
+  },
+  "C22775": {
+   "package": "R0603",
+   "pads": [
+    [
+     "2",
+     0.754,
+     0
+    ],
+    [
+     "1",
+     -0.754,
+     0
+    ]
+   ]
+  },
+  "C25803": {
+   "package": "R0603",
+   "pads": [
+    [
+     "2",
+     0.754,
+     0
+    ],
+    [
+     "1",
+     -0.754,
+     0
+    ]
+   ]
+  },
+  "C23162": {
+   "package": "R0603",
+   "pads": [
+    [
+     "2",
+     0.754,
+     0
+    ],
+    [
+     "1",
+     -0.754,
+     0
+    ]
+   ]
+  },
+  "C22935": {
+   "package": "R0603",
+   "pads": [
+    [
+     "2",
+     0.754,
+     0
+    ],
+    [
+     "1",
+     -0.754,
+     0
+    ]
+   ]
+  },
+  "C17888": {
+   "package": "R1206",
+   "pads": [
+    [
+     "2",
+     1.478,
+     0
+    ],
+    [
+     "1",
+     -1.478,
+     0
+    ]
+   ]
+  },
+  "C21190": {
+   "package": "R0603",
+   "pads": [
+    [
+     "2",
+     0.754,
+     0
+    ],
+    [
+     "1",
+     -0.754,
+     0
+    ]
+   ]
+  },
+  "C153724": {
+   "package": "SMA_L4.3-W2.6-LS5.2-RD",
+   "pads": [
+    [
+     "2",
+     2.2,
+     0
+    ],
+    [
+     "1",
+     -2.2,
+     0
+    ]
+   ],
+   "note": "SMAJ13A. Cathode band beside pin 1, as in KiCad"
+  }
+ }
+}
