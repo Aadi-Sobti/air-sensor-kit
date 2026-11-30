@@ -34,6 +34,17 @@ are estimates, and PCB costs come from JLCPCB's published fee table and part-pri
 - **Money in context:** at pilot scale, the cheaper parts in the buy list save $28–49 per beacon; any PCB saves about $0.
   Certification for a product that's sold (about $8–32k, estimate) costs far more than any PCB saves at 50 units.
 
+**Update 2026-11-28 (approach B drawn as an exploration):** `hardware/beacon-full-pcb/` holds a full-board spin 1
+(ESP32-S3 module, SIM7080G, Seeed Wio-SX1262, BQ25895 charger and the driver blocks on one 4-layer 120 x 60 mm board),
+routed and checked in KiCad but not reviewed or ordered. Its DESIGN.md re-checks this page's numbers for the electronics
+only: about $120 / $65 / $49 per beacon at 5 / 50 / 500, against about $83 / $65 / $58 for the LilyGO + Waveshare +
+driver-PCB route (more at 5, roughly break-even at 50, a little less at 500, depending on duty and the LoRa module's
+price; row B below also counts parts this comparison leaves out). Founder time about 110-260 h now that the drafting is
+done. Certification: about $6-21k for the lean US path if Seeed supports co-location and the lab accepts the beacon as a
+"mobile" device, plus $3.5-20k if a permissive change is needed (about $11-36k with one failed test). Its research found
+no FCC ID for the Waveshare LoRa board either (as noted below), which matters for any pilot unit given to a household
+(#59).
+
 ## The approaches
 | Approach | Per beacon vs perfboard, at 5 / 50 / 500 | One-time cost | Founder effort (first-timer) | Risk |
 |---|---|---|---|---|

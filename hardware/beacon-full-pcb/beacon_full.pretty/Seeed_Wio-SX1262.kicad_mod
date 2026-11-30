@@ -1,0 +1,157 @@
+(footprint "Seeed_Wio-SX1262"
+	(version 20240108)
+	(generator "prosefire_footprints")
+	(layer "F.Cu")
+	(descr "Seeed Wio-SX1262 LoRa module, 12 castellated pads, IPEX antenna socket on the module (datasheet V1.1 fig. 9)")
+	(tags "Seeed_Wio-SX1262")
+	(property "Reference" "REF**"
+		(at 0 -6.7 0)
+		(layer "F.SilkS")
+		(uuid "4562f5a0-faff-50c8-90ee-0e13c3e795d7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Seeed_Wio-SX1262"
+		(at 0 6.7 0)
+		(layer "F.Fab")
+		(uuid "1b7c4732-7524-5b55-bbd2-2dcf84f62ef9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_rect
+		(start -5.8 -5.5)
+		(end 5.8 5.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "8e5e9d9a-4566-52dd-aba2-8d94da54a873")
+	)
+	(fp_rect
+		(start -6.1 -6.85)
+		(end 6.1 6.85)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "30a19a9f-aaa4-5ab3-aae9-e2975e009478")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "9b3f32f9-cd0a-5c58-834c-c2c8318579de")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_circle
+		(center -5 7.3)
+		(end -4.8 7.3)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "f2bbf093-d0de-58c2-be55-ef4a0b9242c5")
+	)
+	(fp_text user "IPEX"
+		(at 3.6 -3.4 0)
+		(layer "F.Fab")
+		(uuid "8dd783cd-6ba0-5883-99bc-8478091516ee")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at -4.47 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "9e29395b-266a-570e-81f8-ff9325cc68a1")
+	)
+	(pad "2" smd rect
+		(at -3.2 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "2937faae-3f2c-599e-83fd-4b58d09ddc7f")
+	)
+	(pad "3" smd rect
+		(at -1.93 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3aac1e05-9827-5c37-bf3b-56e3b47e49f2")
+	)
+	(pad "4" smd rect
+		(at -0.66 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "dbe5e92f-b290-593f-8a5c-61e2a593730d")
+	)
+	(pad "5" smd rect
+		(at 0.61 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "d71ed0fb-02ff-5eae-b600-27a380233e35")
+	)
+	(pad "6" smd rect
+		(at 1.88 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "d03b68c8-acd7-50cd-9fb3-4ada3ddaea7e")
+	)
+	(pad "7" smd rect
+		(at 3.15 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "ce0959aa-5748-5f94-8259-687505ac8ae4")
+	)
+	(pad "8" smd rect
+		(at 4.42 5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "17826e68-cf8a-5ece-8420-24293acaa675")
+	)
+	(pad "12" smd rect
+		(at -3.2 -5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "9d29cc2d-31ef-515b-95cf-d59d01890e89")
+	)
+	(pad "11" smd rect
+		(at -1.93 -5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3b0266c4-71e6-51c9-99b9-05c35bd26bf5")
+	)
+	(pad "10" smd rect
+		(at -0.66 -5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "ae4bab33-38dc-5c4a-8985-bdfd79200a6b")
+	)
+	(pad "9" smd rect
+		(at 0.61 -5.5)
+		(size 0.6 2.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "5fe09288-db95-55c7-a7cb-52ee5433b3ed")
+	)
+)

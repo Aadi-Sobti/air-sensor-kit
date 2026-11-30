@@ -1,0 +1,25 @@
+{
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_resolved_spokes": 1
+      },
+      "rule_severities": {
+        "silk_edge_clearance": "ignore",
+        "silk_overlap": "ignore",
+        "lib_footprint_mismatch": "ignore",
+        "lib_footprint_issues": "ignore"
+      }
+    }
+  },
+  "erc": {
+    "rule_severities": {
+      "lib_symbol_issues": "ignore",
+      "lib_symbol_mismatch": "ignore"
+    }
+  },
+  "meta": {
+    "filename": "beacon-full.kicad_pro",
+    "version": 3
+  }
+}

@@ -1,0 +1,194 @@
+(footprint "Pololu_U3V40F12_Flat"
+	(version 20240108)
+	(generator "prosefire_footprints")
+	(layer "F.Cu")
+	(descr "Pololu U3V40F12 12 V boost on its own straight header, soldered flat, parts up; outline = module board")
+	(tags "Pololu_U3V40F12_Flat")
+	(property "Reference" "REF**"
+		(at 0 -2.43 0)
+		(layer "F.SilkS")
+		(uuid "6b2dc291-2e63-5f3b-b76a-464fd20467af")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Pololu_U3V40F12_Flat"
+		(at 0 15.17 0)
+		(layer "F.Fab")
+		(uuid "f5a9ca3e-59f6-5034-8a4a-cd8daee36364")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_rect
+		(start -13.93 -1.23)
+		(end 1.27 13.97)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "be5091ca-4d9c-5016-a2ab-0af8d6ec4651")
+	)
+	(fp_rect
+		(start -14.05 -1.35)
+		(end 1.39 14.09)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "d77ba351-ae3c-5cfe-92b0-58e53b6b42af")
+	)
+	(fp_rect
+		(start -13.93 -1.23)
+		(end 1.27 13.97)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "934f8cd3-ea03-5aa3-b801-5e445699d5e5")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "31ea9253-d2ce-58bb-8323-b4d04e57ce7d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "OUT"
+		(at -2.2 0 0)
+		(uuid "a43cc6c8-bf45-5c98-9841-82fc3bea6e95")
+		(uuid "b2a3e919-c2da-5a42-b1d3-0152f3a7146d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify right)
+		)
+	)
+	(fp_text user "GND"
+		(at -2.2 2.54 0)
+		(uuid "2590de79-7946-5108-86c8-56638677ff75")
+		(uuid "d1b73c50-bea4-5897-b138-60af8be86e00")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify right)
+		)
+	)
+	(fp_text user "GND"
+		(at -2.2 5.08 0)
+		(uuid "2590de79-7946-5108-86c8-56638677ff75")
+		(uuid "d1b73c50-bea4-5897-b138-60af8be86e00")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify right)
+		)
+	)
+	(fp_text user "VIN"
+		(at -2.2 7.62 0)
+		(uuid "01057cfa-618d-5e95-894f-94628c509fe6")
+		(uuid "faa9af3d-dfac-5ab6-bf11-4e4fa330f78e")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify right)
+		)
+	)
+	(fp_text user "VIN"
+		(at -2.2 10.16 0)
+		(uuid "01057cfa-618d-5e95-894f-94628c509fe6")
+		(uuid "faa9af3d-dfac-5ab6-bf11-4e4fa330f78e")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify right)
+		)
+	)
+	(fp_text user "EN"
+		(at -2.2 12.7 0)
+		(uuid "1202644d-b298-529f-adcb-ebbe0a5f7cd2")
+		(uuid "5dfca52e-5a84-548f-b814-6b9219d2e4e9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify right)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "4f8da097-dc3e-544d-bdfe-8cdb007e01ce")
+	)
+	(pad "2" thru_hole circle
+		(at 0 2.54)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "7c7b5d85-eaea-509f-8d4b-a64477162117")
+	)
+	(pad "3" thru_hole circle
+		(at 0 5.08)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "940c5e2a-6396-57af-8e79-f9789019111c")
+	)
+	(pad "4" thru_hole circle
+		(at 0 7.62)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "3c19c675-b184-5dd6-aa01-266f249a57bf")
+	)
+	(pad "5" thru_hole circle
+		(at 0 10.16)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "9bb05147-0d0d-5969-9d5c-bfd6ba3b5302")
+	)
+	(pad "6" thru_hole circle
+		(at 0 12.7)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "3d55504f-e262-5c33-a1db-a14b86c22eb4")
+	)
+)
