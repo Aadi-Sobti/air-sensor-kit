@@ -60,3 +60,5 @@ hardware/beacon-full-pcb/*.dsn
 hardware/beacon-full-pcb/beacon-full.ses
 hardware/beacon-full-pcb/freerouting.log
 hardware/beacon-full-pcb/jlcpcb/gerbers/
+# separate private repository, checked out here
+/private/
