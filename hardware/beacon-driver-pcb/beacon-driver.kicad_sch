@@ -13085,7 +13085,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C72477"
+		(property "LCSC" "C2836443"
 			(at 81.28 86.36 0)
 			(hide yes)
 			(show_name no)
@@ -13096,7 +13096,7 @@
 				)
 			)
 		)
-		(property "MPN" "ROQANG RVT1E101M0607"
+		(property "MPN" "KNSCHA RVT100UF25V67RV0011"
 			(at 81.28 86.36 0)
 			(hide yes)
 			(show_name no)

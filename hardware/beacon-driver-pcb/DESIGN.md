@@ -211,7 +211,7 @@ JLCPCB makes the board and fits all the small parts on one side. You then solder
 | F1 | BHFUSE BSMD1206-025-33V | C2977524 | Extended | 1 | $0.055 |
 | F2 | BHFUSE BSMD1206-050-30V | C883126 | Extended | 1 | $0.06 |
 | R1 | Milliohm 10 mΩ 2512 3 W | C5375464 | Extended | 1 | $0.05 |
-| C1 | ROQANG 100 µF 25 V 6.3 × 7.7 | C72477 | Extended | 1 | $0.03 |
+| C1 | KNSCHA RVT 100 µF 25 V 6.3 × 7.7 (was C72477, which JLCPCB marks "Standard Only") | C2836443 | Extended | 1 | $0.04 |
 | C2, C3, C5 | Samsung 10 µF 25 V X5R 0805 | C15850 | Basic | 3 | $0.03 |
 | C7 | Samsung 1 µF 50 V X7R 0805 | C28323 | Basic | 1 | $0.03 |
 | C4, C10 | YAGEO 100 nF 0603 | C14663 | Basic | 2 | $0.005 |

@@ -241,14 +241,14 @@
    "value": "100uF 25V electrolytic",
    "symbol": "Device:C_Polarized",
    "footprint": "Capacitor_SMD:CP_Elec_6.3x7.7",
-   "lcsc": "C72477",
-   "mpn": "ROQANG RVT1E101M0607",
+   "lcsc": "C2836443",
+   "mpn": "KNSCHA RVT100UF25V67RV0011",
    "assembly": "JLCPCB SMT (Economic, top side); pin 1 = +",
    "jlcpcb": true,
    "x": 28.6,
    "y": 29,
    "rot": 0,
-   "why": "100 uF bulk on VBAT_PROT within ~7 mm of U1 VIN; + pad (pin 1) on the left at (25.9, 29.0). 8 mm tall, outside the 13 mm strip",
+   "why": "100 uF 25 V SMD aluminium electrolytic, 6.3 x 7.7 mm, 105 C (KNSCHA RVT, LCSC C2836443). Replaced C72477 on 2026-11-30: JLCPCB marks C72477 'Standard Only', so Economic assembly couldn't fit it. 100 uF bulk on VBAT_PROT within ~7 mm of U1 VIN; + pad (pin 1) on the left at (25.9, 29.0). 8 mm tall, outside the 13 mm strip",
    "pins": {
     "1": "VBAT_PROT",
     "2": "GND"

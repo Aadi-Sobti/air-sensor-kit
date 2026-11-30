@@ -92,5 +92,13 @@ plus the board itself. The modules and speaker are needed on perfboard too.
    list below.
 7. **Checkout:** choose DDP, so the US import duty (about 35%) is paid up front.
 
+**Order set up on 2026-11-30 (not placed, not paid):** in the founder's JLCPCB account: 5 boards, lead-free HASL,
+Economic assembly, top side, "Confirm Production file" and "Confirm Parts Placement" both set to wait for the founder
+(no automatic confirmation). C1 was switched to LCSC C2836443 because JLCPCB marks C72477 "Standard Only". Quote:
+PCB $6.25 + assembly $47.62 = **$53.87** before shipping (UPS Express Saver with duty paid, ≈ $25.51 quoted earlier).
+JLCPCB's placement preview is "reference only": the real check is its DFM placement review after ordering. There,
+confirm especially **Q11** (pin-1 dot at the top-left corner, next to the white triangle) and **Q16** (pin-1 dot at the
+bottom-right corner), and that J1 and J3 open toward the board's right edge.
+
 Cost estimate (not a quote): about $64 for 5 assembled boards before duty and shipping, about $100–117 delivered; see
 DESIGN.md.
