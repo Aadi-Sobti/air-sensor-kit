@@ -133,10 +133,11 @@ example data only.
   through a written agreement (an MOU). The agreement should require deletion after the incident and say whether the
   data may go into the agency's CAD files.
 - **An agency's copy may become a public record** unless state law exempts it, as Florida's registry law does. Check
-  California, Colorado and New York.
+  the law in each state where a pilot runs.
 - **Likely not covered:** HIPAA probably doesn't apply to us, and California's CCPA generally doesn't cover
   nonprofits.
-- **Colorado's privacy law** covers nonprofits only above 100,000 Colorado consumers a year.
+- **Some state privacy laws** cover nonprofits above a size threshold (for example, Colorado's starts at 100,000
+  Colorado consumers a year), so check each pilot state.
 - **The FTC's health-breach rule** can apply to nonprofits. Whether it applies depends on whether this counts as a
   "personal health record", so ask a lawyer.
 - **Gate codes** are the most sensitive field: hidden until tapped, and each reveal is logged. Founder decides.

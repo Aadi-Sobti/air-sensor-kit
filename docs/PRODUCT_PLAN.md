@@ -81,8 +81,8 @@ The PMS5003 has no fan or laser status (its data frame's spare field is "reserve
 - **Cost to add:** a little backend work in `backend/`, then a section on `/my`.
 
 ### 2b. "Your indoor air is a bit higher than usual"
-For **indoor** sensors only. It compares each home with its **own** normal level, which competitors don't do: they
-use fixed thresholds such as Airthings' 25 µg/m³.
+For **indoor** sensors only. It compares each home with its **own** normal level, instead of a fixed threshold such as
+Airthings' 25 µg/m³.
 - **Baseline:** the median for that hour of day over the past 14 days.
 - **Trigger:**
   - at least **+10 µg/m³** above that baseline (the sensor's ±10 spec, so noise doesn't trigger it);
@@ -118,7 +118,7 @@ Amazon require an app and an account. An app is an **optional extra**:
 | Phone app | none | **v1 board (no Bluetooth):** the app joins the sensor's setup hotspot by itself and skips the "Join network" step. **v2 board (Bluetooth):** iRobot-style tap-to-set-up |
 | Manage (`/my`) | Yes, installable web app | Same features, plus app notifications |
 
-**The app** would be a Flutter app (the same skills as Fire Watch) under the nonprofit's own developer accounts.
+**The app** would be a Flutter app (the same skills as Fire Watch) under its own developer accounts.
 **(decision #22)** Build it only if the M10 first-user tests show setup trouble. It adds store reviews, a second
 codebase and privacy labels.
 
@@ -176,25 +176,21 @@ cost of thousands of dollars; get quotes). The Home Beacon section of `FUTURE.md
 - **Supply chain:** Espressif isn't on the FCC "Covered List" (checked 2026-11-25, list updated 2026-08-20).
   Re-check before each production run.
 
-### Where it fits in the market
-- **Every finished monitor that posts to a public map costs $209 or more:** PurpleAir Touch $209 (indoor),
-  Classic Plus $239 (outdoor, two PMS5003s), Flex $289, Zen $299; IQAir AirVisual Outdoor $299.99. Cheap monitors
-  ($36–104, e.g. Temtop) don't publish to a public map.
-- **Our angle:** a ~**$60–90** retail sensor that:
-  - needs no app or account;
-  - has no monthly fee;
-  - goes on a community map;
-  - warns before the sensor wears out;
-  - gives "higher than your usual" notices.
+### What it should do
+Price: decision #24. The finished sensor:
+- needs no app or account;
+- has no monthly fee;
+- goes on a community map;
+- warns before the sensor wears out;
+- gives "higher than your usual" notices;
+- keeps working on its own if our server ever goes away.
 
-  It should keep working on its own if our server ever goes away. Awair turned off the cloud for older devices in
-  2022 and left owners with only the display. **(decision #24: price.)**
-- **Gap vs. PurpleAir:** one PMS5003 instead of two means the EPA AirNow Fire and Smoke Map can't run its A/B
-  check on our data. Either use **two sensors in the outdoor product** (about +$10–20 per unit) or meet EPA's data
-  acceptance protocol another way. **(decision #25)**
+**One PMS sensor or two (decision #25):** one PMS5003 instead of two means the EPA AirNow Fire and Smoke Map can't
+run its A/B check on our data. Either use **two sensors in the outdoor product** (about +$10–20 per unit) or meet
+EPA's data acceptance protocol another way.
 
 ## 5. Family and "loved ones" alerts
-**(decision #26.)** Recommended: build it into Fire Watch first, and make a separate nonprofit app later with the Home Beacon.
+**(decision #26.)** Recommended: build it into Fire Watch first, and make a separate app later with the Home Beacon.
 - **"Places I watch":** extra places in Fire Watch, such as a parent's home.
 - **"Let my family know":** confirmed fires near my home, plus "I'm OK / I need help", go to invited family.
 - **Text messages** for family without the app.
@@ -252,8 +248,8 @@ must be built **with** agencies, not around them. The partner view's design is i
   self-sufficient for 72 hours (California's registry guidance requires this).
 
 **First founder-only steps:**
-- talk to NYC Emergency Management and a Boulder-area fire department or CERT program about what fields they'd
-  use;
+- talk to NYC Emergency Management and a fire department or CERT program in each pilot county about what fields
+  they'd use;
 - ask RapidSOS about partner eligibility.
 
 ## 7. Sources not yet checked (from the research)

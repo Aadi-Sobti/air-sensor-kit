@@ -121,8 +121,7 @@ quoting them publicly.
     mountains and forests, which is where wildfires happen, and reception can change from room to room.
   - 14 of 1,036 transmitters were out of service on 2026-11-26.
 - **A county test went out coded as a real Fire Warning, for the wrong county.** On Oct 5, 2026, a Douglas County,
-  Colorado test was addressed to Elbert County. It's not known whether it set off radios. It came through NWS Boulder,
-  which serves the proposed Front Range pilot (§ 11).
+  Colorado test was addressed to Elbert County. It's not known whether it set off radios.
 - **Batteries:** the Midland WR120 lasts about 75 hours on standby and about 5 hours while sounding, on 3 AA cells.
   Lahaina lost grid power for several days, so keep spare batteries by the radio.
 - **Weekly test:** NWS offices are told to send a test on Wednesdays between 10 a.m. and 1 p.m. local time, but they
@@ -638,8 +637,8 @@ The research is summarized in `docs/PRODUCT_PLAN.md` § 6, with sources. In shor
    understand the buttons.
 3. **Interviews:** 10–20 older residents and caregivers, a senior center, and a fire department or CERT team: what
    would they use, and what fields would responders really want?
-4. **Partner pilot:** with one fire-department or emergency-management partner in a wildland-edge community. Boulder
-   County / Front Range fits Fire Watch, with NYC as the smoke-awareness network. Apply for grant funding.
+4. **Partner pilot:** with one fire-department or emergency-management partner in a wildland-edge community in one
+   of the pilot counties (the founder chooses them), with NYC as the smoke-awareness network.
 
 ## 12. Costs at a glance
 | | Per beacon |

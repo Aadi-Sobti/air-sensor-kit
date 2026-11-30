@@ -9,7 +9,7 @@ kit (decision #27).
   mountain relays) and ways to get alerts out earlier than official orders.
 - **Design:** four designers each proposed a version: most reliable, lean, remote cabins first, and getting help first.
 - **Judging:** two skeptical judges scored them, one against the fatal-fires evidence
-  (`docs/reference/WILDFIRE_DEATHS_AND_ALERTS.md`) and one on what a student nonprofit can actually do. Both ranked
+  (`docs/reference/WILDFIRE_DEATHS_AND_ALERTS.md`) and one on what a small volunteer nonprofit can actually do. Both ranked
   "getting help first" highest and "lean" second.
 - **Synthesis:** a final reviewer combined the two and added the best ideas from the others.
 
@@ -21,8 +21,8 @@ Build the **Help-First Home Beacon: a plan first, then a box.** Every pilot home
   and a LoRa chip. It wakes people with a loud siren, a low tone and a spoken message, a light, and a bed shaker where
   needed. An alert only counts as heard when someone presses a button; if nobody does, the helpers are told.
 
-A volunteer sets it up with the household in a visit of about 30 minutes. After that, the household re-confirms its helpers twice a year. Both are new household steps, so the founder decides. Pilot cost is about **$125–150 per beacon** (*estimate*; some parts not priced), plus $18 for a bed shaker where needed. For 2 bench and 5 pilot beacons: about $875–1,050 once, about $7–21 a month in cell data, plus a relay ($150–385) and insurance (not priced). The household
-pays **$0 a month**; the nonprofit pays about **$1–3 a month** per beacon for cell data.
+A volunteer sets it up with the household in a visit of about 30 minutes. After that, the household re-confirms its helpers twice a year. Both are new household steps, so the founder decides. Pilot cost is about **$125–150 per beacon** (*estimate*; some parts not priced), plus $18 for a bed shaker where needed. For 2 bench and 5 pilot beacons: about $875–1,050 once, about $7–21 a month in cell data, plus a relay ($150–385) and insurance (not priced). Cell data
+costs about **$1–3 a month** per beacon; who pays it is still open (#40).
 
 ## Why this version
 The deaths research showed three gaps, and this version aims at all three:
@@ -47,7 +47,7 @@ The deaths research showed three gaps, and this version aims at all three:
 **Why cell is in every beacon (a change from the WiFi-plus-LoRa design: ≈ $84 as first written, ≈ $93–104 with the board, battery and siren already recommended in #30, #33 and #35):** routers died with the power in
 Lahaina, North Complex, Tubbs and Gatlinburg. A WiFi-only beacon goes blind exactly then. Cell keeps working while
 towers have power. In California's 2019 power shutoffs most cell outages came from lost power, not damage, and up to 57% of a county's sites went down (Marin). It failed in several of the same fires (West Maui: 19 of 21 sites out; North Bay 2017: more than 70 towers lost; poor phone service in North Complex and Gatlinburg), so the LoRa chip stays
-on the board for relays and neighbors. We found no Colorado rule requiring backup power at cell sites (the state's utility commission doesn't regulate cell service), and California's 72-hour rule doesn't apply there.
+on the board for relays and neighbors. California's 72-hour backup-power rule for cell sites doesn't cover other states, so check each pilot state's rules.
 
 ## The biggest lever isn't hardware: getting an alert at all
 - **The free FEMA alert feed (IPAWS) would have had nothing, or only a late alert for part of the area, to send** for the victims' areas in the fires that account
@@ -104,11 +104,10 @@ server tries the next path and texts a helper.
   the North Complex around Berry Creek and Feather Falls (16), Gatlinburg (14, several of them visitors, including a couple in a rental cabin), Concow.
 - **Why not first:** most documented deaths were older people in connected towns, so the town pilot comes first.
 - **How many homes are affected is unknown.** The FCC coverage map is modeled, outdoors only, and leaves out indoor
-  signal. Fast 5G (35/3 Mbps) reached about 91% of people but only about 25% of US land at the end of 2022 (FCC). Slower 4G and voice reach more land, so this shows the gap is real but not how big it is. In the pilot county, Gold Hill has
+  signal. Fast 5G (35/3 Mbps) reached about 91% of people but only about 25% of US land at the end of 2022 (FCC). Slower 4G and voice reach more land, so this shows the gap is real but not how big it is. Some mountain towns have
   spotty cell service and landlines that die in outages (news).
-- **Free first step (founder):** get an FCC map account and count wildland-edge homes without coverage in Boulder,
-  Larimer and Jefferson counties. Spot-check indoors with phones, and ask the county how it warns no-signal addresses
-  today.
+- **Free first step (founder):** get an FCC map account and count wildland-edge homes without coverage in each pilot
+  county. Spot-check indoors with phones, and ask the county how it warns no-signal addresses today.
 - **Then, cheapest first:**
   1. Cabin Watch notices while the phone still has signal ("If anyone needs extra time, don't go this weekend"). At a
      cabin, leaving early is the biggest lever, because rescuers may not get in.
@@ -173,7 +172,7 @@ server tries the next path and texts a helper.
 - **People who stay:** it can't make people leave. The helpers can only see that nobody checked in.
 - **No guaranteed rescue:** helpers may be blocked, partners may decline, and 911 may be swamped. A frail person with no
   helper and no partner nearby gets only the beacon; those homes are counted, not fixed.
-- **Only homes with one:** it only helps homes that have a beacon. Reaching older and disabled residents (grants,
+- **Only homes with one:** it only helps homes that have a beacon. Reaching older and disabled residents (outreach,
   volunteer installs) matters more than adding receive paths.
 
 ## Decisions for the founder (also in `docs/decisions.md`)
@@ -183,8 +182,8 @@ server tries the next path and texts a helper.
   - **#30:** bench-test the single-board candidates;
   - **#36:** cell in every beacon; a weather radio only where the county uses it for fires, and never in every box; a weather-radio alert never sets off the full siren (light and "listen to the radio" only), which replaces "then the beacon may sound for it"; satellite later, case by case (it was "Not satellite"); say whether the Fire Watch app's Bluetooth bridge stays;
   - **#37:** kept, since the LoRa chip is on every board.
-- **Who pays monthly cell fees:** recommended $0 for households, about $12–36 per beacon a year from grants, with a plan
-  so beacons don't go dark without warning.
+- **Who pays monthly cell fees** (about $12–36 per beacon a year): open (#40). Whoever pays, beacons must not go
+  dark without warning.
 - **Alert levels:** wording, sounds, night behavior, the night-wake budget and the "Get ready" duration rule.
   Recommended: switch on only after a silent season.
 - **#31:** bed shaker plus low tone and spoken message instead of a strobe, after the bedroom wake test.
