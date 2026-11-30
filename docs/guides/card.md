@@ -8,6 +8,13 @@ wiring diagram is the site page `/guide` (`?lang=es` for Spanish); the card coul
 Changes vs USER_FLOW (need approval):
 - Phone step 3 adds a fallback for the founder's 2026-11-22 iPhone run, where the page didn't open by itself:
   "If no page opens, open your web browser and go to any website."
+- Back, moving / new WiFi (founder decision 2026-11-30; same meaning as USER_FLOW, shortened): same router → "update your
+  address at <site>/my"; computer → <site>/setup; phone → "wait about 3 minutes until the light double-blinks, then scan
+  the SETUP sticker" (replug after 15 minutes); FLASH only as the last resort ("while it's running, never while plugging
+  in"; the light then blinks slowly). The intro also lists "update your address".
+- Back, double-blink row adds "Just moved? It's waiting for new WiFi: scan the SETUP sticker." The "No light" row adds
+  "Held FLASH while plugging in? Unplug and plug in again." (both now match USER_FLOW).
+- Back (Spanish): a troubleshooting section, the same rows as the English back.
 
 ---
 
@@ -42,18 +49,26 @@ it's working. Your readings: **<site>/s/<your sensor code>** (on the sticker).
 
 **[ OWNER sticker here ]**
 
-Scan the code to check on your sensor, see its readings, get a notice if it goes offline, or delete your data.
+Scan the code to check on your sensor, see its readings, get a notice if it goes offline, update your address, or
+delete your data.
 Tap **Add to Home Screen** to keep it like an app. No account needed. **Keep this code private.**
 
 **If something goes wrong**
-- **No light:** try another charger or USB port.
+- **No light:** try another charger or USB port. Held FLASH while plugging in? Unplug and plug in again.
 - **Computer: nothing in the pop-up:** use the kit's USB cable (some cables only charge); close other programs.
 - **Phone: setup page doesn't open:** in WiFi settings, pick the network on the SETUP sticker; then open your browser.
   Still nothing? Turn off mobile data for a minute.
 - **Your WiFi isn't listed:** move closer to the router. If its name ends in "5G", pick the other one.
 - **"That password didn't work":** retype it. Capital letters matter.
-- **Light double-blinks later:** your WiFi or internet is down. It reconnects by itself.
-- **Moving or new WiFi:** do step 2 again. With a phone, first hold the board's FLASH button for 5 seconds.
+- **Light double-blinks later:** your WiFi or internet is down. It reconnects by itself. Just moved? It's waiting for
+  new WiFi: scan the SETUP sticker.
+- **Moving or new WiFi:**
+  - Same router at the new place? It reconnects by itself. Just update your address at **<site>/my**.
+  - Computer: plug the sensor into it and go to **<site>/setup**.
+  - Phone: plug it in at the new place and wait about 3 minutes, until the light double-blinks. Then scan the SETUP
+    sticker. It waits 15 minutes; missed it? Unplug and plug in again.
+  - Last resort (same home, new WiFi, phone only): hold the board's FLASH button for 5 seconds while it's running,
+    never while plugging in. The light blinks slowly. Then scan the SETUP sticker.
 - **Lost this card:** plug the sensor into a computer, go to <site>/setup, and choose **Get a new owner code**.
 
 ---
@@ -87,5 +102,27 @@ funciona. Tus lecturas: **<site>/s/<código de tu sensor>** (en la etiqueta).
 
 **[ etiqueta OWNER aquí ]**
 
-Escanea el código para ver tu sensor y sus lecturas, recibir un aviso si se desconecta o borrar tus datos.
-Toca **Agregar a pantalla de inicio** para tenerlo como una app. No necesitas cuenta. **Mantén este código en privado.**
+Escanea el código para ver tu sensor y sus lecturas, recibir un aviso si se desconecta, actualizar tu dirección o
+borrar tus datos. Toca **Agregar a pantalla de inicio** para tenerlo como una app. No necesitas cuenta.
+**Mantén este código en privado.**
+
+**Si algo sale mal**
+- **No hay luz:** prueba otro cargador o puerto USB. ¿Mantuviste presionado FLASH al conectarlo? Desconéctalo y vuelve
+  a conectarlo.
+- **Computadora: no aparece nada en la ventana:** usa el cable USB del kit (algunos cables solo cargan); cierra otros
+  programas.
+- **Teléfono: no se abre la página:** en la configuración WiFi, elige la red de la etiqueta SETUP; luego abre tu
+  navegador. ¿Sigue sin abrirse? Apaga los datos móviles por un minuto.
+- **Tu WiFi no aparece:** acércate al router. Si su nombre termina en "5G", elige el otro.
+- **"Esa contraseña no funcionó":** escríbela otra vez. Las mayúsculas importan.
+- **Más tarde la luz parpadea dos veces:** tu WiFi o internet no funciona. Se vuelve a conectar solo. ¿Te acabas de
+  mudar? Está esperando el WiFi nuevo: escanea la etiqueta SETUP.
+- **Si te mudas o cambias de WiFi:**
+  - ¿El mismo router en el lugar nuevo? Se conecta solo. Solo actualiza tu dirección en **<site>/my**.
+  - Computadora: conecta el sensor a la computadora y ve a **<site>/setup**.
+  - Teléfono: conéctalo en el lugar nuevo y espera unos 3 minutos, hasta que la luz parpadee dos veces. Luego escanea
+    la etiqueta SETUP. Espera 15 minutos; ¿se te pasó? Desconéctalo y vuelve a conectarlo.
+  - Último recurso (misma casa, WiFi nuevo, solo teléfono): mantén presionado el botón FLASH de la placa por
+    5 segundos mientras funciona, nunca al conectarlo. La luz parpadea despacio. Luego escanea la etiqueta SETUP.
+- **Perdiste esta tarjeta:** conecta el sensor a una computadora, ve a <site>/setup y elige **Obtener un código de
+  dueño nuevo**.

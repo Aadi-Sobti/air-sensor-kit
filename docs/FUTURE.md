@@ -7,6 +7,12 @@ a firmware uploader/transport interface, server-side `lastSeen`, optional humidi
 - Humidity sensor (DHT22 on D7, or a cheaper/more accurate I2C part on D5/D6). Set `rh_source: onboard`.
 - Offline buffering: store readings in LittleFS when uploads fail, then upload in batches later (no API change).
 - More languages, data-quality flags on the map.
+- **No-button reset** (post-v1 idea, decision 2026-11-30; must not delay v1 or add v1 cost). Today "new WiFi in the same
+  home with only a phone" needs the FLASH button inside the closed box (moves use the replug route instead). Options to
+  weigh later: a **replug pattern** (for example plug in, unplug within a few seconds, three times in a row → open the
+  setup WiFi; it should keep the saved WiFi until a new one connects, so a flaky outlet can't wipe it), or a **reset
+  button reachable from outside** in a v2 case (`docs/PRODUCT_PLAN.md` v2 table). Either one changes recipient steps,
+  so it needs founder approval and a first-user test.
 
 ## Finished product, owner notices, first responders
 See `docs/PRODUCT_PLAN.md` (2026-11-25): printed case, "may need a replacement" and "higher than your usual" notices, optional app,
