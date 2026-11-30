@@ -18,6 +18,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import jlc_cpl  # noqa: E402
 import kigen  # noqa: E402
 import pcbnew  # noqa: E402
 import route  # noqa: E402
@@ -440,18 +441,10 @@ def exports(design):
     with zipfile.ZipFile(os.path.join(out, NAME + "-gerbers.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(os.listdir(gerb)):
             z.write(os.path.join(gerb, f), f)
-    # pick and place (CPL) in JLCPCB's columns, front side only
-    pos = os.path.join(out, "pos.csv")
-    run([CLI, "pcb", "export", "pos", "--side", "front", "--format", "csv", "--units", "mm", "--exclude-dnp",
-         "--use-drill-file-origin", "-o", pos, pcb])
-    rows = list(csv.DictReader(open(pos)))
-    with open(os.path.join(out, NAME + "-cpl.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        for r in rows:
-            # the drill/place origin is the board's bottom-left corner, so these are board coordinates (y up)
-            w.writerow([r["Ref"], "%.3fmm" % float(r["PosX"]), "%.3fmm" % float(r["PosY"]), "Top", r["Rot"]])
-    os.remove(pos)
+    # pick and place (CPL) in JLCPCB's columns, front side only. Not KiCad's position export: JLCPCB places its own
+    # footprints, which start at other angles and origins (SOT-23 a half-turn, AON7421 a quarter-turn, connectors
+    # centred), so jlc_cpl fits JLCPCB's footprints onto our pads and fails if any pin would miss
+    jlc_cpl.write(pcb, design, os.path.join(out, NAME + "-cpl.csv"))
     # BOM in JLCPCB's columns: Comment, Designator, Footprint, LCSC Part #
     groups = {}
     for c in design["components"]:

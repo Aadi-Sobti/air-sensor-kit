@@ -14,6 +14,7 @@ What it does, how and why: [DESIGN.md](DESIGN.md). The decisions behind it: #42â
 | `design.json` | **The source of truth:** every part (KiCad symbol and footprint, LCSC number, value), its pin-to-net map, and its position on the board |
 | `build.py` | Turns `design.json` into the KiCad project, routes it, runs KiCad's checks and writes the JLCPCB files and pictures |
 | `kigen.py`, `route.py` | Helpers: the label-style schematic writer and a small grid router (pure Python) |
+| `jlc_cpl.py`, `jlcpcb-footprints.json` | Writes the placement file for **JLCPCB's own footprints**: fits each one onto our pads by pin number and refuses to write if a pin would miss. Runs from `build.py` or alone (`python3 jlc_cpl.py`, no KiCad needed). The JSON holds JLCPCB's pad positions for all 23 part numbers, read from its parts library |
 | `beacon-driver.kicad_pro` / `.kicad_sch` / `.kicad_pcb` | The KiCad 10 project (generated: change `design.json` or `build.py`, not these) |
 | `beacon-driver.kicad_dru` | JLCPCB-safe design rules (0.2 mm clearance and track, 0.3/0.6 mm vias, 0.5 mm copper to edge) |
 | `beacon.pretty/` | Two project footprints: the Pololu U3V40F12 and the Adafruit MAX98357A breakout on their headers, with each module board's outline as the courtyard |
@@ -30,6 +31,12 @@ What it does, how and why: [DESIGN.md](DESIGN.md). The decisions behind it: #42â
 - **Drill check:** `build.py` confirms all 192 plated holes in the drill file land on a copper pad or via in the
   Gerbers (an earlier version had the drill file on a different origin; the review caught it). Silk near the board edge is the only check turned off: the connectors overhang the right edge
   on purpose, and JLCPCB clips silk there.
+- **JLCPCB placement (2026-11-30):** `jlc_cpl.py` places JLCPCB's own footprint for each of the 48 parts at the CPL
+  angle and position. Every JLCPCB pad lands at least 0.19 mm inside the matching pad on our board; the worst pin fit
+  is 0.20 mm (TVS1, a small pad-spacing difference between the libraries). The diodes' cathodes and C1's + match
+  ours (checked against JLCPCB's silkscreen).
+- **AON7421 footprint (2026-11-30):** checked against AOS drawing PO-00093 (DESIGN.md fix 18). The pinout and pads
+  match, and no other copper sits under the part's slightly larger drain pad.
 - **Fit in the case:** `hardware/beacon-help-first/make_case.py` models the board, its 15 mm part height (13 mm in the
   top 17 mm strip, behind the siren holder), the battery plug and the ribbon socket on the right edge, and passes.
 - **Not checked by software:** how the board behaves. That's the bench tests in DESIGN.md, run on the perfboard units
@@ -76,18 +83,21 @@ plus the board itself. The modules and speaker are needed on perfboard too.
    lead-free HASL, quantity 5.
 4. **Assembly:** turn on PCB Assembly, **Economic**, top side, 5 boards. Upload `beacon-driver-bom.csv` and
    `beacon-driver-cpl.csv`. Tick **"Confirm parts placement"**.
-5. **Check the placement preview** against `beacon-driver-assembly.pdf`. KiCad and JLCPCB sometimes disagree on a
-   part's rotation; fix any that look turned in JLCPCB's own tool. What correct looks like (board seen from the top,
-   battery socket at the bottom right):
+5. **Check the placement preview** against `beacon-driver-assembly.pdf`. The CPL is already fitted to JLCPCB's own
+   footprints (`jlc_cpl.py`), so nothing should need turning or dragging. **If something does look wrong, don't fix it
+   in JLCPCB's tool:** those edits were reset when the order went back through the Bill of Materials step. Fix the file
+   and upload it again. What correct looks like (board seen from the top, battery socket at the bottom right; JLCPCB
+   marks pin 1 of each transistor with a small purple dot):
    - **C1** (the round can): + on the LEFT, the dark stripe (âˆ’) on the RIGHT.
    - **D2 and TVS1:** cathode band on the LEFT. **D1:** cathode band on the RIGHT.
-   - **Q11** (square, bottom right): its 4 small pins on the LEFT, the big tab on the RIGHT toward R1.
-   - **Q16** (square, left): small pins on the RIGHT, big tab on the LEFT toward F1.
-   - **Q12, Q13, Q15** (top row): the single pin points DOWN toward the white J4 connector. **Q14:** single pin RIGHT.
-   - **J1, J3, J4 and J5 are listed at their pin 1, not their middle,** so the preview may draw them shifted by up to
-     about 9 mm: drag each one onto its holes.
-   - **J1** opening facing the RIGHT edge; **J3**'s shroud at the right edge, opening facing right; **J4/J5** with pin 1
-     at the LEFT end, as on the assembly drawing.
+   - **Q11** (square, bottom right): purple dot at its TOP-LEFT corner, next to the white triangle; the 4 small pins on
+     the LEFT, the big tab on the RIGHT toward R1.
+   - **Q16** (square, left): purple dot at its BOTTOM-RIGHT corner; small pins on the RIGHT, big tab on the LEFT toward F1.
+   - **Q12, Q13, Q15** (top row): purple dot at the TOP-RIGHT; the single pin points DOWN toward the white J4 connector.
+     **Q14:** purple dot at the TOP-LEFT, single pin RIGHT.
+   - **J1** opening facing the RIGHT edge; **J3**'s shroud at the right edge, opening facing right; **J4/J5** sitting on
+     their holes with pin 1 at the LEFT end, as on the assembly drawing. J5's deeper side (the solid wall) is toward
+     the board's bottom edge.
 6. **Parts JLCPCB doesn't fit:** U1 (Pololu U3V40F12), U2 (Adafruit 3006), the J2 and J6 wires, and the cables. See the
    list below.
 7. **Checkout:** choose DDP, so the US import duty (about 35%) is paid up front.
@@ -99,6 +109,12 @@ PCB $6.25 + assembly $47.62 = **$53.87** before shipping (UPS Express Saver with
 JLCPCB's placement preview is "reference only": the real check is its DFM placement review after ordering. There,
 confirm especially **Q11** (pin-1 dot at the top-left corner, next to the white triangle) and **Q16** (pin-1 dot at the
 bottom-right corner), and that J1 and J3 open toward the board's right edge.
+
+**Update 2026-11-30 (after the order was set up):** the AON7421 check found that the uploaded CPL used KiCad's angles,
+which JLCPCB applies to its own footprints. In the preview, Q11 and Q16 were a quarter-turn off, Q12â€“Q15 a half-turn
+off and J5 backwards. Turning them in JLCPCB's tool worked, but was undone when the order went back through the Bill
+of Materials step. **Before paying: on the Bill of Materials step, use "Upload BOM/CPL" to upload the corrected
+`jlcpcb/beacon-driver-cpl.csv` (and the same BOM), then check the preview against step 5.** The Gerbers didn't change.
 
 Cost estimate (not a quote): about $64 for 5 assembled boards before duty and shipping, about $100â€“117 delivered; see
 DESIGN.md.

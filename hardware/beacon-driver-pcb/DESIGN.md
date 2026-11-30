@@ -49,6 +49,8 @@ JLCPCB makes the board and fits all the small parts on one side. You then solder
 | 15 | **TP1/TP2 read R1 from its pads' inner edges** on their own 0.25 mm traces; the battery path is 3 mm wide, the VBAT_PROT trunk 2.5 mm, and the big ground pads get 4 vias each. | The test points sat on the wide power copper, so the shunt reading included the joints. |
 | 16 | **Silkscreen at 1.0 mm** (JLCPCB's minimum), with test-pad names, BATTERY ONLY + / −, and pin legends for J3, J4 and J5. | Builders plug cables by these labels. TP4, TP6 and TP10 have no room: they're named on `beacon-driver-assembly.pdf`. |
 | 12 | **Bench gate before ordering** (list below), plus watchdog, alarm-resume and current-limit firmware rules. | A shorted shaker lead may trip the battery's own protection before any fuse acts, and an alarm can sag the battery enough to switch the LilyGO off. |
+| 17 | **The placement file (CPL) is now written for JLCPCB's own footprints** by `jlc_cpl.py`, and `build.py` fails if any of JLCPCB's pins would miss its pad. JLCPCB's footprint data is in `jlcpcb-footprints.json`. | JLCPCB places parts with its own library, turned by the CPL angle (counter-clockwise). Its SOT-23 sits a half-turn from KiCad's, its AON7421 a quarter-turn and its J5 a half-turn, and its connectors are centred where KiCad's start at pin 1. The first CPL would have put Q11–Q16 on the wrong pads and J5 in backwards. Found 2026-11-30 while checking the AON7421 footprint. |
+| 18 | **AON7421 footprint checked** against AOS drawing PO-00093 (`DFN3.3x3.3_8L_EP1_S`, the package AOS's product page lists). No change needed. | **Pinout matches:** 1–3 source, 4 gate, 5–8 and the big pad drain. **Pitch:** 0.66 mm in KiCad vs 0.65 mm, so the end pins are 0.015 mm off, well inside the pads. **Drain pad:** AOS's reaches 0.28 mm further toward the source pins than KiCad's land. That strip sits on bare solder mask with no other copper under it on either FET, so it can't short; it just solders a little less area. **Gate rating:** ±12 V. Q16 sees about −8.2 V normally and −11.2 V at the booster's 16.5 V limit. |
 
 **Where the reviewers disagreed, and what I chose:**
 - **Button connector family.** One reviewer wanted J5 moved off JST-PH; the other wanted separation and labels. I kept PH: it latches, is keyed, and you can buy pre-crimped leads. Instead every J5 line now survives a battery plug (4.7 kΩ / 100 Ω / 1 kΩ in series), J5 sits about 50 mm from the battery socket, and both get big labels. A 2.54 mm box header probably wouldn't block a PH-2 plug either (my estimate; test-fit).
@@ -253,7 +255,7 @@ JLCPCB makes the board and fits all the small parts on one side. You then solder
 ## Where to make it
 - **JLCPCB Economic PCBA:** 2-layer, 1.6 mm, 1 oz, lead-free HASL finish, top-side assembly, 5 boards for spin 1, DDP (duty paid at checkout), "confirm parts placement" ticked.
   - It fits this board: 70 × 50 mm, single-sided placement, 2–50 boards. It has the lowest published fees and a 1–3 day build.
-  - **Before paying, check every polarized part in JLCPCB's placement preview:** Q11/Q16 pin 1, the SOT-23s, the diode cathode bands and C1's +.
+  - **Before paying, check every polarized part in JLCPCB's placement preview:** Q11/Q16 pin 1, the SOT-23s, J5, the diode cathode bands and C1's +. The CPL is fitted to JLCPCB's own footprints (fix 17), so nothing should need turning; if something does, fix the file and upload it again, because edits made in JLCPCB's placement tool were reset when the order went back through its Bill of Materials step.
   - Under 18: JLCPCB's terms need a parent's or guardian's permission, or an adult officer of the nonprofit can order.
 - **Not PCBWay's $29 offer:** it caps through-hole joints at 100 per order, and 5 boards × 28 joints = 140.
 - **Fallback:** OSH Park bare boards (US-made, no tariff), hand-assembled. But the DFN AON7421 needs hot air, so that route would need SOT-23 swaps.
@@ -332,7 +334,6 @@ Decided 2026-11-27: pin plan (#46), high-side shaker (#47), silence button (#48)
 ## Not verified
 - The routing was done by this repo's own small router (`route.py`), not by hand or by Freerouting: have an experienced engineer look over it before ordering (BEACON_PCB.md step 6).
 - **Footprints and modules:**
-  - The AON7421 land pattern against the KiCad PowerPAK 1212-8 footprint (compare with AOS drawing PO-00093).
   - U1 pin order and mirroring against the Pololu drawing.
   - U2 height with its terminal.
   - The HCTL header's pin-to-face distance against the KiCad footprint.
