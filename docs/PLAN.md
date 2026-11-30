@@ -18,7 +18,8 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] 👤 Chrome setup checklist (M5) and owner-page checklist (M7b), whenever convenient.
 - [ ] 👤 M10: approve the guide (`/guide`, ask the agent for a dev link), card, and volunteer drafts; add photos;
       price the long cable / charger options (#11) and decide #12; then run the first-user tests
-      (`docs/guides/first-user-test.md`).
+      (`docs/guides/first-user-test.md`, now with a move / re-setup task) and the three moving / re-setup hardware
+      checks in M10 (FLASH on a CH340 board, 3-minute setup WiFi capture, case posts vs buttons).
 - [ ] 👤 M9: get 1–2 more NodeMCU boards (2nd OTA bench board + a fresh board to provision); approve the label wording
       (draft in `tools/labels.py`) and pick a 4"×2" sticker sheet; the board now runs dev firmware 0.7.2.
 - [ ] 👤 M1 smoke check (2 min): blow out a match ~1 m from the sensor while the agent captures (skipped 2026-11-21).
@@ -398,7 +399,19 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       smoke sources; troubleshooting), `docs/guides/card.md` (card front/back EN + ES), `docs/guides/volunteer-provisioning.md`.
       Checked in a phone-sized browser (EN + ES, kit switch renumbers steps). Web tests 33/33. Photos need the founder.
 - [ ] 👤 First-time-user tests: protocol + observation sheet in `docs/guides/first-user-test.md` (3+ testers; mix of
-      computer/phone, iPhone/Android, EN/ES, kit versions).
+      computer/phone, iPhone/Android, EN/ES, kit versions), plus the move / re-setup task.
+- [ ] 👤 Hardware checks behind the moving / re-setup wording (decision 2026-11-30; serial captures with
+      `tools/serial_capture.py`, see the `hardware-test` skill):
+  - [ ] (a) **Physical FLASH long-press on a CH340 kit board:** hold FLASH 5 s while it's running → capture shows
+        `[reset] FLASH long-press: WiFi + setup info erased (ok), identity kept` and `[state] SETUP why=long_press`, and
+        the founder sees the slow blink. The dev board's button was never seen (M2); only the DTR pull was proven.
+  - [ ] (b) **3-minute setup WiFi with an unreachable saved WiFi** (router off, or a saved network that isn't nearby):
+        capture from plug-in shows `[state] PROBLEM` + `[portal] ap=on` about 3 min after boot, `[portal] ap=off` about
+        15 min later with no phone joined, and the same 3-minute window again after unplugging and replugging. Also
+        check the router-change case: a sensor that was RUNNING when its WiFi went away shows `PROBLEM` with no
+        `ap=on` until it is replugged.
+  - [ ] (c) **Case posts vs buttons:** on the first printed case, check that no roof post presses RST or FLASH when
+        closed (FLASH held at power-up = download mode, no light). The fit-check stand-in board has no buttons.
 - **Done when:** 👤 at least 3 people who've never seen the kit build and set it up alone, without scanning the
       wrong QR code, and can find their sensor afterward on `/my`; the top issues are fixed.
 
@@ -424,6 +437,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 - 2026-11-26 · Beacon research batch: (1) fatal US wildfires 2016–2026 (49 fires, 366 civilian deaths; 9-agent research + fact-check + 35-fix write-up check) → `docs/reference/WILDFIRE_DEATHS_AND_ALERTS.md`; (2) first-responder partner view (10 agents: ops, tools, registries, UX, 2 designs; mockup shown) → `docs/PARTNER_VIEW.md` (#38); (3) product fit incl. no-signal cabins (9 agents: research, 4 designs, 2 judges, synthesis; 44-item fact/consistency check) → `docs/BEACON_RECOMMENDATION.md` (#39: Help-First, cell in every beacon, cabins counted first); HOME_BEACON §2a/§8 updated (wired radio if tests don't trip it, Fire Watch Bluetooth bridge, help request sends ID not location; #37). Docs only, no v1 impact · waiting on founder: #36–#39.
 - 2026-11-27 · Help-First beacon hardware: parts research (6 agents, fact-checked) + Amazon sourcing (2 agents) → `docs/HOME_BEACON_HELP_FIRST_BUY.md` (LilyGO T-SIM7080G-S3 with PMU, Waveshare SX1262 915, Adafruit 5035, Mallory PS-723BQ / Wishiot, U3V50F12 / U3V40F12, MAX98357A, 1.3" OLED, 60/30 mm buttons, shaker + jack; proposed pin plan). New case `hardware/beacon-help-first/make_case.py` (155 × 81 × 135 mm; fit checks incl. strap path, cradle, LTE metal clearance and lead reach) → `stl/front.stl`, `stl/back.stl`. A 2-agent hardware check found 45 issues (USB-C on the other board edge → board turned; LTE lead couldn't reach → right wall; fingers on parts → M1.7 screws; boost diagonal; siren notch/stop; power budget, charger, jack, silence-button and #35 notes): all fixed; re-check fixed 10 more. Fire Watch: Watch Duty can't be a source; official-alerts plan in fire-watch-review PR #3; #41 open · `make_case.py` → fit checks OK · waiting on founder: #35 (siren for this case), #40, #41, silence control, safety label wording.
 - 2026-11-27 · Founder decided #35: Mallory Sonalert PS-723BQ (105 dB min at 1 m, $12.51 at Mouser, ≈ $3 more than the CPS-7560) for the Help-First beacon; it fits the case as designed, so no case change. Recorded in decisions.md, the buy list, HOME_BEACON.md and the case README · docs only · waiting on founder: #40, #41, silence control, safety label wording, merging PR #25.
+- 2026-11-30 · Moving / re-setup wording (founder decision): replug route first (setup WiFi opens ~3 min after plug-in when the saved WiFi is unreachable), `/setup` with a computer, `/my` for same-router moves, FLASH as the last resort; USER_FLOW, card (+ Spanish troubleshooting), /guide, /my (move links, address privacy line, offline hint), first-user move task, M10 hardware checks; no-button reset → FUTURE.md · `npm test` 33/33, `npm run build` OK (Node 22); not checked in a real browser · review fixes: a router change in the same home also uses the replug route (a running sensor never opens the setup WiFi until replugged), the double-blink hint says to replug (the setup WiFi closes after 15 min), clearer FLASH erase line, card notes, log order · next: founder M10 hardware checks (a)–(c).
 - 2026-11-25 · Home Beacon build plan (`docs/HOME_BEACON.md`): verified pilot parts list ≈ $83/unit, Heltec V3 pin map + driver wiring, signed-alert firmware plan, responder path; printable indoor case `hardware/beacon/` (fit checks OK, not printed); open #27–#34 · next: founder decides #27.
 - 2026-11-22 · M10 drafts: /guide page (EN/ES, wiring diagram, 3 kit versions), card updated, first-user test kit; decisions #2, #13 · web 33 · next: founder approval, photos, user tests; 4-day soak running.
 - 2026-11-22 · M9 merged (#11). iPhone re-test: found + fixed an out-of-memory reboot loop in the new setup page (0.7.3 → 0.7.5); founder: "works perfectly" on 0.7.4; 0.7.5 via OTA, back on the map · native 91 · next: 7-day soak, founder M9 items.

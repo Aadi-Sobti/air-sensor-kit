@@ -31,6 +31,7 @@
         <article class="sensor-card">
           <h2 class="s-name"></h2>
           <p class="s-status"></p>
+          <p class="hint s-offline-hint" hidden><a href="/guide#moving" data-i18n="my.offlineMoved"></a></p>
           <p class="s-aqi" hidden></p>
           <p class="error s-fault" hidden data-i18n="my.sensorFault"></p>
           <div class="chart-tabs">
@@ -54,9 +55,12 @@
               <p class="hint s-addr-status"></p>
               <label data-i18n="my.addressNew"></label>
               <input class="f-address" type="text" maxlength="200" autocomplete="street-address" />
+              <p class="hint" data-i18n="claim.addressHint"></p>
               <label data-i18n="claim.zip"></label>
               <input class="f-zip" type="text" maxlength="5" inputmode="numeric" />
               <button type="submit" data-i18n="my.addressSave"></button>
+              <p class="hint"><span data-i18n="my.moved"></span> <a href="/setup" data-i18n="my.movedSetup"></a> ·
+                <a href="/guide#moving" data-i18n="my.movedGuide"></a></p>
             </form>
             <div class="s-notices">
               <p><strong data-i18n="my.notices"></strong></p>

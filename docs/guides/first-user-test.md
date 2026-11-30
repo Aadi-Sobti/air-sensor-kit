@@ -44,6 +44,35 @@ Tester # ____  · Path: computer / phone · Phone: iPhone / Android / – · Lan
 **After the test, ask:** What was the most confusing moment? What did you expect to happen that didn't? Was any
 word on the card or page unclear? Would you know what to do if the light double-blinks?
 
+## Move / re-setup task (after the main test)
+Do this with at least one phone tester and one computer tester. It checks the card's "Moving or new WiFi" lines
+(decision 2026-11-30): plug in at the new place, wait about 3 minutes for the double blink, scan SETUP; or use
+`<site>/setup` with a computer; FLASH only as the last resort.
+
+**Before you say anything (observer):** unplug the sensor. Make its saved WiFi unreachable, as after a real move:
+turn the home router's WiFi off, or take the sensor out of its range. Turn on a WiFi the sensor has never seen to be
+the "new home" WiFi, for example a hotspot on the observer's phone (2.4 GHz if it has that option). Give the tester
+its name and password, as a recipient would know their own.
+
+Then say only: "Pretend you just moved to a new home with this new WiFi. Use the card to get the sensor working
+again." Stay silent, as in the main test.
+
+| Milestone | Time (mm:ss) | Alone? | Notes (what they did, said, re-read, got wrong) |
+|---|---|---|---|
+| Found the "Moving or new WiFi" lines on the card | | | |
+| Picked a way (computer / phone / FLASH) | | | Which one, and why? |
+| (Phone) Waited for the double blink (about 3 min) before scanning | | | Scanned too early? Y / N |
+| (Phone) Joined the setup WiFi and the setup page opened | | | |
+| (Computer) "Connected!" on `<site>/setup` | | | |
+| Picked the new WiFi + typed its password | | | Wrong password first? Y / N |
+| Typed the new address | | | |
+| Working again ("Connected!" / "You're all set!", or "Working" on `/my`) | | | |
+| Opened the box and pressed FLASH? (should not be needed here) | | | Pressed RST, or held FLASH while plugging in? Y / N |
+| Total re-setup time | | | |
+
+**Ask:** Was it clear which way to pick? Did you see the double blink? Would you have known to update the address on
+`/my` if you had kept the same router?
+
 ## After all tests (founder → agent)
 Send the sheets (photos are fine) to the agent. The agent records results in PLAN.md M10, lists the top issues by
 how many testers hit them, and proposes fixes (card wording, guide, setup pages). Wording changes need your approval.

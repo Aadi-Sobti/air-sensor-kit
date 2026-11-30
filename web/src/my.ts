@@ -81,6 +81,7 @@ async function renderCard(s: StoredSensor): Promise<HTMLElement> {
   const online = !!pub?.on || (!!lastSeen && Date.now() / 1000 - lastSeen < 1800);
   setText(".s-status", !lastSeen ? t(lang, "sensor.neverSeen")
     : online ? t(lang, "sensor.working", { ago: relTime(lang, pub?.upd ?? lastSeen) }) : t(lang, "sensor.offline", { ago: relTime(lang, lastSeen) }));
+  q<HTMLElement>(tpl, ".s-offline-hint").hidden = !lastSeen || online; // offline: maybe it moved (USER_FLOW "Moving or new WiFi?")
   if (pub && pub.aqi !== null && pub.cat) {
     const a = q<HTMLElement>(tpl, ".s-aqi");
     a.hidden = false;
