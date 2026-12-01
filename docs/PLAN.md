@@ -25,6 +25,8 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] Borrow an Android phone for the M6 phone-setup check (10 min), whenever convenient.
 - [ ] Final project/nonprofit name (decisions.md #1). "ProseFire" is a placeholder; needed before M9 labels.
 - [ ] Review provisional decisions #3, #4, #5, #6 in docs/decisions.md (and docs/COSTS.md).
+- [ ] 👤 Humidity (decisions 2026-11-30): confirm the SHT41 before buying, then order 2 × Adafruit 5776 + 2 × 4397
+      cable from DigiKey for the bench test (≈ $13.80 + shipping).
 - [ ] 👤 Pick the v1 humidity part (decision 2026-11-30; comparison from the agent). It changes cost per kit and wiring.
 - [ ] 👤 Madavi: look at the test sensor's graph (link in decisions.md, 2026-11-30) and decide when to switch to "all"
       (pre-"all" checklist in M8).
@@ -420,6 +422,20 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       computer/phone, iPhone/Android, EN/ES, kit versions).
 - **Done when:** 👤 at least 3 people who've never seen the kit build and set it up alone, without scanning the
       wrong QR code, and can find their sensor afterward on `/my`; the top issues are fixed.
+
+### M10b Humidity sensor in v1 (founder decisions 2026-11-30)
+- [ ] Firmware: `Wire.begin(14, 12)` (D5/D6; the default I2C pins are the dust sensor's) before any sensor code; find the
+      sensor at 0x44 (also 0x45/0x46), non-blocking read with a timeout about once per upload, send humidity +
+      temperature + chip model (or null). Heater only during long very humid spells (≤ 10 % of the time, never above
+      65 °C, skip readings ≈ 1 min after, not during WiFi sends). Native tests for CRC and conversion.
+- [ ] Backend: accept and store `rh`, `temp_c`, `rh_chip`; show them to owners on `/my`. The EPA correction keeps
+      weather-station humidity (`rh_source` unchanged) until the side-by-side test. Madavi stays PM-only.
+- [ ] Enclosure: sensor outside the case in free air, away from the WiFi board and the dust sensor's exhaust; strain
+      relief or zip-tie point, drip loop, works standing on a shelf; also for the weatherproof box (#20 open).
+- [ ] Docs: volunteer packing step (plug the cable onto 3V3/G/D5/D6, thread it, check one reading); recipient steps
+      unchanged; COSTS +$6.90/kit.
+- [ ] 👤 Bench test with the real part (hardware-test skill), then a side-by-side test next to an official monitor
+      (dry and humid weather) before the public correction uses the sensor's humidity.
 
 ### M11 Launch readiness (all 👤)
 - [ ] Prod project + budget alerts · privacy policy · production OTA signing key created and backed up offline ·
