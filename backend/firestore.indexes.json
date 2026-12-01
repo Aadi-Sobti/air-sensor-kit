@@ -23,6 +23,28 @@
       "fieldPath": "expireAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "alert_attempts",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "alert_subs",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "alert_subs",
+      "fieldPath": "sensors",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "alert_subs",
+      "fieldPath": "token",
+      "indexes": []
     }
   ]
 }

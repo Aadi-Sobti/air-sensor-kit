@@ -30,6 +30,10 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] 👤 Until the bench board has a PMS5003T, flash it with `pio run -d firmware -e dev-pms5003 -t upload --upload-port <port>` and don’t
       OTA it the 0.8.0 release (built for the T model): a plain PMS5003 would send wrong temperature/humidity.
 - [x] ~~Pick the v1 humidity part~~: decided 2026-12-01 (PMS5003T).
+- [ ] 👤 ProseFire Alerts (2026-12-01): (deployed to dev 2026-12-01 from `alerts-app`: rules, all functions incl. new
+      `alerts` + `madavi`, hosting; web app checked against dev with FDK7NA + esp8266-11001626) register the iOS/Android/web apps
+      in the Firebase console, upload the APNs key, fill `app/firebase.env.json`, then test a real push (steps in
+      `app/README.md`). Install Xcode + the Android toolchain to build the phone apps.
 - [ ] 👤 Madavi: look at the test sensor's graph (link in decisions.md, 2026-11-30) and decide when to switch to "all"
       (pre-"all" checklist in M8).
 
@@ -450,6 +454,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 ## Session log
 <!-- YYYY-MM-DD · what changed · evidence (command/result/log file) · next -->
 - 2026-12-01 · PMS5003T (fw 0.8.0): temperature/humidity from data 11/12 (Plantower spec V1.1), averaged per upload, `temp_c`/`rh`/`pms_model` + 4 count bins in the upload; backend validates + stores (`t`/`h`, health) and `/my` shows °F/°C + humidity (EN/ES); EPA correction unchanged; `dev-pms5003` env for plain sensors; device_sim `--pms-model` · native 101, backend 114, web 34, tools 55, release 545,739 B (+1,612) / RAM +76 B, guard OK · price unverified (supplier pages blocked) · next: founder orders PMS5003T, bench test (hardware-test skill).
+- 2026-12-01 · ProseFire Alerts: Flutter app in `app/` (iOS/Android/web; ProseFire codes + Madavi chip IDs, EPA-category or custom levels, in-app alerts, EN/ES, safety line everywhere) + server `POST/DELETE /api/v1/alerts` (FCM, evaluated in `publish` with hysteresis/re-alert interval/no stale), `GET /api/v1/madavi/<chipId>` cached proxy, CORS on public reads, CI `app` job · backend 135 passing (was 110), app analyze clean + 21 tests, `flutter build web` OK; iOS/Android not built (no Xcode/Android toolchain), push unverified · next: founder deploys to dev + push setup steps in `app/README.md`.
 - 2026-11-24 · Soak ended early (founder): ~58.7 h on 0.7.5, 1,376 uploads with no gaps, heap 36.1–36.6 KB, 0 sensor errors, 1 unexplained reboot then 46.4 h up · FUTURE: Fire Watch data sources (#14) + Home Beacon option · next: founder M10 approvals + user tests.
 - 2026-11-24 · fw 0.7.6: reset reason (+ crash cause/address) in upload health; test caught that the backend rejects digits in error keys (`reset_epc1` → `reset_addr`) · native 92, backend 102, release 544,127 B, guard OK · next: OTA to the bench board when it's plugged in, read `reset_reason` from dev.
 - 2026-11-25 · Decided (founder): sensor and Fire Watch stay two linked products, no sensor app; corrected notes that said Fire Watch was iOS-only (it is also on Android) · docs only · next: founder M10 approvals + user tests.

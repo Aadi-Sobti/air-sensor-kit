@@ -6,7 +6,8 @@ import { gzipSync } from "node:zlib";
 
 import { DocumentSnapshot, FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 
-import { aqiFromPm25, category, nowcast } from "./lib/aqi";
+import { AlertCandidate, AlertSender, evaluateAlerts } from "./alerts";
+import { aqiFromPm25, category, isAbove, nowcast } from "./lib/aqi";
 import { publicCell } from "./lib/cells";
 import { CORRECTION_VERSION, DEFAULT_RH, epaCorrect } from "./lib/correction";
 import { censusGeocoder, Geocoder } from "./lib/geocode";
@@ -36,6 +37,7 @@ export interface PublishDeps {
   geocode: Geocoder;
   nws: Fetcher;
   push?: PushSender;
+  alerts?: AlertSender; // ProseFire Alerts (FCM); undefined = alerts are evaluated but not sent (sent once it works)
 }
 export const defaultDeps: PublishDeps = { geocode: censusGeocoder, nws: httpFetcher };
 
@@ -222,6 +224,7 @@ export async function runPublish(db: Firestore, deps: PublishDeps = defaultDeps,
   const curDocs = await getAllChunked(db, fresh.map((s) => `readings_hourly/${s.id}_${curKey}`));
   const entries: Record<string, unknown>[] = [];
   const toNotify: { id: string; code: string }[] = [];
+  const alertCandidates: AlertCandidate[] = [];
   let errors = 0;
   for (let i = 0; i < fresh.length; i++) {
     const s = fresh[i];
@@ -277,6 +280,13 @@ export async function runPublish(db: Firestore, deps: PublishDeps = defaultDeps,
         if (wasOnline !== online) update.lastOnline = online;
       }
       if (Object.keys(update).length) await s.ref.set({ ...update, correctionVersion: CORRECTION_VERSION }, { merge: true });
+      // ProseFire Alerts: only FRESH corrected readings (nowPm is null when offline or stale), and only when the reading
+      // is above someone's level or someone's alert still has to clear (summary kept by src/alerts.ts).
+      const alertMin = s.get("alertMin");
+      if (nowPm !== null && ((typeof alertMin === "number" && isAbove(nowPm, alertMin)) || s.get("alertWatch") === true)) {
+        alertCandidates.push({ id: s.id, code: String(s.get("code")), pm: nowPm, alertMin: typeof alertMin === "number" ? alertMin : null,
+          alertWatch: s.get("alertWatch") === true });
+      }
 
       const indoor = Boolean(s.get("indoor"));
       const center = s.get("center") as [number, number] | null;
@@ -316,6 +326,15 @@ export async function runPublish(db: Firestore, deps: PublishDeps = defaultDeps,
       notified += await notifyOffline(db, deps.push!, n.id, n.code);
     } catch { /* next change */ }
   }
-  logEvent("publish_ok", { placed, sensors: entries.length, stations: stations.size, errors, bytes: json.length, gzBytes: gz.length, notified });
+  let alerts = { sent: 0, dropped: 0, failed: 0 };
+  if (alertCandidates.length) {
+    try {
+      alerts = await evaluateAlerts(db, deps.alerts, alertCandidates, nowMs);
+    } catch (e) {
+      logWarn("publish_alerts_failed", { error: String((e as Error)?.message ?? e).slice(0, 120) });
+    }
+  }
+  logEvent("publish_ok", { placed, sensors: entries.length, stations: stations.size, errors, bytes: json.length, gzBytes: gz.length, notified,
+    alertSensors: alertCandidates.length, alertsSent: alerts.sent, alertsDropped: alerts.dropped, alertsFailed: alerts.failed });
   return snapshot;
 }

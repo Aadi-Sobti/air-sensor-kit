@@ -71,6 +71,20 @@
         }
       },
       {
+        "source": "/api/v1/alerts",
+        "function": {
+          "functionId": "alerts",
+          "region": "us-east1"
+        }
+      },
+      {
+        "source": "/api/v1/madavi/**",
+        "function": {
+          "functionId": "madavi",
+          "region": "us-east1"
+        }
+      },
+      {
         "source": "/s/**",
         "destination": "/s.html"
       },

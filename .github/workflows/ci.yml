@@ -71,3 +71,24 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      # Pinned to a commit (v2.23.0) and an exact Flutter release, so CI matches local builds.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      # Tests also read ../backend/functions/src/lib/aqi.ts and ../web/src/i18n.ts to check the levels and the
+      # safety line match the server and website.
+      - run: flutter test
+      # No Firebase config in CI: push stays off, which is exactly the build that must always work.
+      - run: flutter build web
