@@ -73,3 +73,28 @@ lands on the same map key.
 - The worker is one more function invocation per upload, sharing Cloud Run's free 2M requests/month with ingest
   (≈ 34,560 invocations/sensor/month together) → ingest + worker stay free up to ~57 sensors, then ≈ $0.007/sensor/month
   for requests plus a little CPU. Flag OFF (now): $0.
+
+## ProseFire Alerts: push alerts + Madavi proxy (2026-12-01, estimate)
+Prices as above (Firestore $0.03/100K reads, $0.09/100K writes; Cloud Run functions $0.000024/vCPU-s,
+$0.0000025/GiB-s, $0.40/M requests; Hosting $0.15/GB after 10 GB/month). **FCM is free** ("Cloud Messaging (FCM) |
+No-cost", https://firebase.google.com/pricing). Amounts are what alerts ADD at list price, ignoring free tiers (which
+the rest of the system already uses up at 1,000 sensors). Assumes **3 phones per sensor**.
+
+| What | Per unit | 100 sensors | 1,000 sensors |
+|---|---|---|---|
+| Subscriptions: each phone re-sends each sensor about once a day (≈ 7 reads + 3 writes + 1 small function call each) | ≈ 210 reads + 90 writes + 30 calls per subscription/month | ≈ $0.06 | ≈ $0.60 |
+| Alert checks in the 5-min `publish` job: **0 extra reads** while every reading is below everyone's level (a per-sensor summary rides on the `public_sensors` doc the job already reads). Only while a sensor is above someone's level, or an alert is clearing: 1 query (≈ 3 reads), writes only on state changes. Assumed 5 % of runs (bad-air hours) | ≈ 1,300 reads/sensor/month | ≈ $0.04 | ≈ $0.40 |
+| Sending alerts (FCM) | free | $0 | $0 |
+| App reading the whole snapshot every 5 min while open (≈ 26 B/sensor gzipped; open ≈ 1 h/day per phone) | ≈ 360 fetches/phone/month | ≈ $0.04 (0.3 GB) | ≈ $4.20 (28 GB) |
+| **Total** | | **≈ $0.15/month** | **≈ $5.20/month** |
+
+**Madavi proxy** (`GET /api/v1/madavi/<chipId>`, per sensor someone watches by chip ID): CDN-cached 3 min, so at most
+≈ 20 function calls per hour per sensor per CDN location, however many phones watch it. Each call mostly waits on
+Madavi (≈ 0.5–1 s on the smallest instance, 0.167 vCPU / 256 MiB) ≈ $0.000005. Typical (apps open ≈ 1 h/day):
+≈ 600 calls/sensor/month ≈ **$0.003/sensor** → ≈ $0.30 per 100, ≈ $3 per 1,000 watched sensors. Worst case (an app open
+all the time): ≈ 14,400 calls ≈ $0.07/sensor → ≈ $7 per 100, ≈ $70 per 1,000. Hosting transfer ≈ 5 KB per response: small.
+Levers: longer s-maxage (5–10 min), or fewer points per response.
+
+**Levers if alerts grow:** a per-sensor current-value endpoint (instead of the whole snapshot) cuts the app's transfer
+at 1,000+ sensors; re-sync subscriptions weekly instead of daily (FCM itself says weekly is enough,
+https://firebase.google.com/docs/cloud-messaging/manage-tokens).

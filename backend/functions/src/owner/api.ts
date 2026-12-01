@@ -317,6 +317,13 @@ export async function deleteSensorData(db: Firestore, d: string, nowMs: number):
   await del((await db.collection("readings_hourly").where("deviceId", "==", d).select().get()).docs.map((x) => x.ref));
   await del((await db.collection("owner_codes").where("deviceId", "==", d).get()).docs.map((x) => x.ref));
   await del((await devRef.collection("push_subs").get()).docs.map((x) => x.ref));
+  // ProseFire Alerts subscriptions to this sensor (anyone's): the sensor is gone, so are its alerts.
+  for (const sub of (await db.collection("alert_subs").where("devices", "array-contains", d).get()).docs) {
+    const sensors = { ...(sub.get("sensors") ?? {}) } as Record<string, unknown>;
+    delete sensors[d];
+    if (Object.keys(sensors).length) await sub.ref.update({ sensors, devices: Object.keys(sensors) }); // replaces both fields
+    else await sub.ref.delete();
+  }
   await del([db.doc(`private_locations/${d}`), db.doc(`public_sensors/${d}`), db.doc(`device_secrets/${d}`)]);
   const dev = await devRef.get();
   await devRef.set({

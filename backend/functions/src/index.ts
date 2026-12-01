@@ -9,9 +9,12 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { defineBoolean, defineSecret, defineString } from "firebase-functions/params";
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import { getFunctions } from "firebase-admin/functions";
+import { getMessaging } from "firebase-admin/messaging";
 import webpush from "web-push";
 
+import { AlertSender, FCM_INVALID_TOKEN_CODES, handleAlerts, isFid, SendResult } from "./alerts";
 import { runArchive, runArchivePurge } from "./archive";
+import { handleMadavi } from "./madavi";
 import { clientIp, handleOwner, sensorHistory } from "./owner/api";
 import { PushSender } from "./publish";
 import { handleClaim } from "./claim";
@@ -54,6 +57,28 @@ function pushSender(): PushSender | undefined {
     }
   };
 }
+
+/** ProseFire Alerts: FCM sender (free; https://firebase.google.com/pricing). Tokens FCM rejects for good are dropped. */
+const fcmSender: AlertSender = async (msgs) => {
+  const r = await getMessaging().sendEach(msgs.map((m) => ({
+    // The app (firebase_messaging 17) registers a Firebase Installation ID; older registration tokens still work.
+    ...(isFid(m.token) ? { fid: m.token } : { token: m.token }),
+    notification: { title: m.title, body: m.body },
+    data: m.data,
+    android: { priority: "high" as const, ttl: 3600 * 1000 }, // an alert more than an hour old is not useful
+    apns: { headers: { "apns-priority": "10", "apns-expiration": String(Math.floor(Date.now() / 1000) + 3600) } },
+    webpush: { headers: { TTL: "3600", Urgency: "high" } },
+  })));
+  return r.responses.map((x): SendResult => x.success ? "ok" : FCM_INVALID_TOKEN_CODES.has(x.error?.code ?? "") ? "invalid" : "error");
+};
+
+/**
+ * CORS ("*", the framework's cors option; it also answers preflight requests) for the public read-only endpoints and
+ * the alerts endpoint, so the ProseFire Alerts web build works from its own origin. "*" never sends cookies or
+ * credentials, none are used, and this data is already public. A fixed "*" (not the caller's origin) keeps the CDN
+ * cache shared. Owner, claim, ingest and factory endpoints stay same-origin only.
+ */
+const PUBLIC_CORS = "*";
 
 export const FUNCTIONS_VERSION = "0.1.0";
 
@@ -104,11 +129,11 @@ export const claim = onRequest({ memory: "256MiB", maxInstances: 5, timeoutSecon
 export const publish = onSchedule({ schedule: "every 5 minutes", memory: "256MiB", timeoutSeconds: 240, maxInstances: 1,
   secrets: [VAPID_PUBLIC, VAPID_PRIVATE] },
   async () => {
-    await runPublish(getFirestore(), { ...defaultDeps, push: pushSender() });
+    await runPublish(getFirestore(), { ...defaultDeps, push: pushSender(), alerts: fcmSender });
   });
 
 /** GET /api/v1/snapshot.json : the public map data (CDN-cached; never exact locations). */
-export const snapshot = onRequest({ memory: "256MiB", maxInstances: 10 }, async (req, res) => {
+export const snapshot = onRequest({ memory: "256MiB", maxInstances: 10, cors: PUBLIC_CORS }, async (req, res) => {
   if (req.method !== "GET") {
     res.status(405).json({ ok: false });
     return;
@@ -161,7 +186,7 @@ export const factory = onRequest({ memory: "256MiB", maxInstances: 2, timeoutSec
   });
 
 /** GET /api/v1/sensor/<CODE>/history : public hourly history for the sensor page chart (no location). */
-export const history = onRequest({ memory: "256MiB", maxInstances: 10 }, async (req, res) => {
+export const history = onRequest({ memory: "256MiB", maxInstances: 10, cors: PUBLIC_CORS }, async (req, res) => {
   const code = (req.path.match(/\/sensor\/([A-Za-z0-9]{4,12})\/history$/)?.[1] ?? "").toUpperCase();
   const out = await sensorHistory(getFirestore(), code);
   res.set("Cache-Control", out.status === 200 ? "public, max-age=120, s-maxage=300" : "no-store");
@@ -183,3 +208,36 @@ export const forwardSensorCommunity = onTaskDispatched<ScTask>({
 }, async (req) => {
   await forwardTask(req.data, req.retryCount ?? 0); // throws RetryableError on Sensor.Community 5xx/429 -> retry
 });
+
+/**
+ * ProseFire Alerts subscriptions: POST/DELETE /api/v1/alerts (FCM token + sensor code + level; no accounts, no
+ * location). Rate-limited per IP; stored server-only (src/alerts.ts). The publish job evaluates and sends alerts.
+ */
+export const alerts = onRequest({ cpu: "gcf_gen1", memory: "256MiB", concurrency: 1, maxInstances: 5, timeoutSeconds: 30, cors: PUBLIC_CORS,
+  secrets: [OWNER_PEPPER] }, async (req, res) => {
+  const out = await handleAlerts(getFirestore(), { pepper: OWNER_PEPPER.value() }, {
+    method: req.method, rawBody: req.rawBody, ip: clientIp(req.headers as Record<string, string | string[] | undefined>, req.ip),
+  });
+  res.set("Cache-Control", "no-store");
+  res.status(out.status).json(out.body);
+});
+
+/**
+ * GET /api/v1/madavi/<chipId> : UNOFFICIAL raw readings from Madavi for any Sensor.Community-style sensor. CDN-cached
+ * for 3 min (s-maxage) so Madavi sees at most about one request per sensor per few minutes (src/madavi.ts).
+ * Smallest instance: each run mostly waits on one HTTPS request (5 s timeout).
+ */
+export const madavi = onRequest({ cpu: "gcf_gen1", memory: "256MiB", concurrency: 1, maxInstances: 3, timeoutSeconds: 15, cors: PUBLIC_CORS },
+  async (req, res) => {
+    if (req.method !== "GET") {
+      res.status(405).json({ ok: false, error: "method_not_allowed" });
+      return;
+    }
+    let chipId = "";
+    try {
+      chipId = decodeURIComponent(req.path.match(/\/madavi\/([^/]+)\/?$/)?.[1] ?? "").toLowerCase();
+    } catch { /* bad escape -> rejected below */ }
+    const out = await handleMadavi(chipId);
+    res.set("Cache-Control", out.cache);
+    res.status(out.status).json(out.body);
+  });

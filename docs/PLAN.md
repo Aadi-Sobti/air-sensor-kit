@@ -26,6 +26,9 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] Final project/nonprofit name (decisions.md #1). "ProseFire" is a placeholder; needed before M9 labels.
 - [ ] Review provisional decisions #3, #4, #5, #6 in docs/decisions.md (and docs/COSTS.md).
 - [ ] 👤 Pick the v1 humidity part (decision 2026-11-30; comparison from the agent). It changes cost per kit and wiring.
+- [ ] 👤 ProseFire Alerts (2026-12-01): deploy the `alerts`/`madavi` functions to dev, register the iOS/Android/web apps
+      in the Firebase console, upload the APNs key, fill `app/firebase.env.json`, then test a real push (steps in
+      `app/README.md`). Install Xcode + the Android toolchain to build the phone apps.
 - [ ] 👤 Madavi: look at the test sensor's graph (link in decisions.md, 2026-11-30) and decide when to switch to "all"
       (pre-"all" checklist in M8).
 
@@ -432,6 +435,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 
 ## Session log
 <!-- YYYY-MM-DD · what changed · evidence (command/result/log file) · next -->
+- 2026-12-01 · ProseFire Alerts: Flutter app in `app/` (iOS/Android/web; ProseFire codes + Madavi chip IDs, EPA-category or custom levels, in-app alerts, EN/ES, safety line everywhere) + server `POST/DELETE /api/v1/alerts` (FCM, evaluated in `publish` with hysteresis/re-alert interval/no stale), `GET /api/v1/madavi/<chipId>` cached proxy, CORS on public reads, CI `app` job · backend 135 passing (was 110), app analyze clean + 21 tests, `flutter build web` OK; iOS/Android not built (no Xcode/Android toolchain), push unverified · next: founder deploys to dev + push setup steps in `app/README.md`.
 - 2026-11-24 · Soak ended early (founder): ~58.7 h on 0.7.5, 1,376 uploads with no gaps, heap 36.1–36.6 KB, 0 sensor errors, 1 unexplained reboot then 46.4 h up · FUTURE: Fire Watch data sources (#14) + Home Beacon option · next: founder M10 approvals + user tests.
 - 2026-11-24 · fw 0.7.6: reset reason (+ crash cause/address) in upload health; test caught that the backend rejects digits in error keys (`reset_epc1` → `reset_addr`) · native 92, backend 102, release 544,127 B, guard OK · next: OTA to the bench board when it's plugged in, read `reset_reason` from dev.
 - 2026-11-25 · Decided (founder): sensor and Fire Watch stay two linked products, no sensor app; corrected notes that said Fire Watch was iOS-only (it is also on Android) · docs only · next: founder M10 approvals + user tests.

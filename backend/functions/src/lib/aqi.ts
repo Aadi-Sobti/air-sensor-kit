@@ -42,6 +42,24 @@ export function category(aqi: number): Category {
 }
 
 /**
+ * Alert levels by AQI category (ProseFire Alerts, founder decision 2026-12-01). Same breakpoints as BP above
+ * (EPA-403/B-26-003 Table 6, 2024 revision): "alert me at <category>" means the PM2.5 (truncated to 1 decimal,
+ * like the AQI) is ABOVE the top of the category below it, e.g. Unhealthy for Sensitive Groups = above 35.4 µg/m³.
+ */
+export type AlertCategory = Exclude<Category["key"], "good">;
+export const ALERT_CATEGORY_ABOVE: Record<AlertCategory, number> = {
+  moderate: BP[0][1], // 9.0
+  usg: BP[1][1], // 35.4
+  unhealthy: BP[2][1], // 55.4
+  very_unhealthy: BP[3][1], // 125.4
+  hazardous: BP[4][1], // 225.4
+};
+/** True when the PM2.5 is above the alert level (both µg/m³; the reading is truncated to 1 decimal like the AQI). */
+export function isAbove(pm25: number, above: number): boolean {
+  return truncate1(Math.max(0, pm25)) > above;
+}
+
+/**
  * NowCast from hourly averages, newest first (index 0 = current hour); null = missing hour.
  * Returns null unless 2 of the last 3 hours are valid. Missing hours are left out of both sums.
  */

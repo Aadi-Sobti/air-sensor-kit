@@ -1,0 +1,8 @@
+// Copy to firebase-config.js (not committed) and fill in the WEB app's values from the Firebase console:
+// Project settings -> General -> Your apps -> ProseFire Alerts (web) -> SDK setup and configuration -> Config.
+self.FIREBASE_CONFIG = {
+  apiKey: 'FILL_ME',
+  projectId: 'FILL_ME',
+  messagingSenderId: 'FILL_ME',
+  appId: 'FILL_ME',
+};
