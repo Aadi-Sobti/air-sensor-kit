@@ -121,5 +121,15 @@ D1 has its cathode band on the right; D2 and TVS1 on the left. C1 has its + on t
 edge, J4 sits centred on its holes, and J5 is turned 180° with its deep side down. Still to do before paying:
 Product Description, save to cart, DDP checkout, and JLCPCB's DFM placement review after ordering.
 
+**JLCPCB's reviews after ordering (2026-12-01), checked before the founder confirmed:**
+- *Confirm Parts Placement:* JLCPCB's engineer changed nothing. All 48 parts in their placement data have exactly our
+  CPL positions and angles (compared number by number), "revised items" = 0, and every LCSC code matches the BOM. On
+  the picture: D1 band right, D2 band left, C1 + left, Q16 pin-1 dot bottom-right.
+- *Confirm Production file:* board outline 70.000 × 50.000 mm as ours; all 192 of our holes present (plated holes
+  drilled 0.15 mm larger for plating, as usual; 147 vias stay 0.30 mm). JLCPCB **added 2 tooling holes** (1.152 mm,
+  for holding the board during assembly) at (1.56, 10.80) and (68.44, 46.34) mm from the bottom-left corner: both in
+  ground-pour areas, ≥ 0.35 mm from our nearest copper (a GND track and via) and > 1 mm from FID2. Our bottom
+  silkscreen file (only marks on through-hole pads, no text) is left out of their processed layers: harmless.
+
 Cost estimate (not a quote): about $64 for 5 assembled boards before duty and shipping, about $100–117 delivered; see
 DESIGN.md.
