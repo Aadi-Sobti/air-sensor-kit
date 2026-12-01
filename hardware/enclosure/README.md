@@ -1,96 +1,210 @@
-# Printed sensor case (v1 kit)
+# Outdoor sensor housing (v1 kit)
 
-Two printed parts, no screws or tools. **Status: designed and fit-checked in software only. Not printed or
-tested yet.** Print one, run the test list at the bottom, then adjust the sizes in `make_enclosure.py`.
+Two printed parts, no screws inside and no tools. **Status: designed, fit-checked and strength-checked in software
+only. Not printed or tested yet.** The strength numbers below are hand calculations, not physical tests: print one
+and run the test list at the bottom before kits use it. This replaces the earlier shell + insert case, which was
+never adopted (decision #20 is still open).
 
-| File | What | Print orientation |
+![Assembled, cover, base and grille](img/overview.png)
+
+| File | What | Print it |
 |---|---|---|
-| `stl/shell.stl` | Roof, four walls, open-bottom rain skirt, mounting ears | Roof flat on the bed (it's already oriented). No supports. |
-| `stl/insert.stl` | Tray that holds the air sensor and the WiFi board | Floor flat on the bed. No supports. |
+| `stl/cover.stl` | Stays on the wall. Round body, curved (bell-shaped) roof with a drip edge, open bottom, back plate with 2 keyholes, 2 pairs of strap slots and 2 rails | Upright, open end down (as exported). No supports |
+| `stl/base.stl` | Holds everything. Dust-sensor holder, WiFi-board rails, adapter bin, cable post, insect grille. Twists into the cover | Upright, grille down (as exported). No supports |
 
-Size: body 107 × 72 × 67 mm (135 mm wide with the mounting ears). Inside: 52 mm tall. Picture: `case_preview.png`.
+Size: body 82 mm across, drip edge 96 mm across, 141 mm tall; 102 mm deep including the back plate.
 
-## How it works
-- **The air sensor stands on its air-opening face** over a fully open window in the tray floor. Air comes up
-  through the open bottom, where rain can't fall in. This is the same idea as PurpleAir's outdoor units.
-- **A divider rib** separates the sensor's inlet (4 small holes) from its fan outlet, so it doesn't re-breathe
-  its own exhaust. Plantower asks for this when the sensor isn't flush against a wall. The rib sits 25 mm from
-  the end, which works whichever way round the sensor is placed.
-- **No grille or mesh over the inlet.** A study found that a 1 Pa restriction at the inlet lowered readings by
-  30%, and the sensor's fan only makes about 3.5 Pa (Ouimette et al. 2024). PurpleAir also says not to cover the
-  open base, even against insects.
-- **The WiFi board sits in four corner holders** 25 mm up, pins down, so the jumper wires fit underneath. A thin
-  wall keeps the wires off the sensor's metal case, which is connected to ground.
-- **Two side catches click into windows in the cover.** They bend sideways inside the tray floor rather than
-  standing up, because printed clips that bend upward split along their layers. To open the case, press both
-  catches in through the windows and pull the tray down.
-- **Posts inside the roof** rest just above the sensor and the board, so nothing rattles loose once it's closed.
-- **The USB cable** drops through a slot that's open to the side, so it can be laid in without threading the plug.
-- **Extras:**
-  - a 6 mm hole and a spot under the floor for the phase-2 humidity sensor, which needs outside air;
-  - zip-tie slots for the small adapter board;
-  - notches in the bottom edge so it still breathes when standing on a shelf;
-  - a recess on the front for the sensor-code sticker.
+## Why it looks like this (PurpleAir-style, our own shape)
+- **Sensors at the bottom, facing down, under a rain hood.** Same idea as PurpleAir's outdoor units, which say to
+  mount theirs "with the open side facing down" and not to cover the base. The roof is curved and peaked so rain
+  and snow slide off and birds can't sit on it. The **drip edge** sticks out 7 mm with a sharp lower edge, and its
+  underside slopes up and back at 45°, so water drips off there instead of running back to the body.
+- **The dust sensor's inlet and outlet both face down, separated.** It stands on its air-opening face over two small
+  chambers. A divider wall runs from the grille up to the sensor's face, so the fan's exhaust can't be breathed in
+  again (Plantower: "a shield between inlet and outlet"). The divider sits 25 mm from either end, so the sensor
+  can go in either way round.
+- **Nothing restricts the inlet.** Inlet restriction lowers readings: a 1 Pa restriction cut counts by 30%
+  ([Ouimette et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11236278/)). The grille under the inlet chamber has 250 mm² of opening, against the sensor's own
+  ~20 mm² inlet, so the grille adds no measurable restriction. Its 2 mm slots keep out wasps, beetles and most
+  spiders. It doesn't stop gnats or ants (nothing that leaves the airflow free would).
+- **Electronics above, in still air.** The WiFi board stands in rails above the grille, inside the cover. Rain can't
+  fall upward into the open bottom. The cover overlaps the base by 26 mm, and that joint drains outward.
+- **The dust sensor sits below the WiFi board's heat**, in outside air. That matters for the PMS5003T's temperature
+  and humidity reading (decision 2026-12-01).
+- **Easy to build (4 steps, about 2 minutes) and to open again:** turn the base left and pull it down.
+
+## Build steps (proposed: needs the founder's OK before the guide changes)
+First do the kit's usual wiring: plug the sensor's cable into the adapter, connect the 4 coloured wires, and plug the
+USB cable into the WiFi board.
+
+![The four steps](img/steps.png)
+
+1. **Sensor in.** Push the dust sensor down into its holder, **cable side up**. Either end can go left.
+2. **Boards in.** Drop the small adapter board into the bin in front. Slide the WiFi board down the two rails,
+   **USB plug first**. The plug hangs down between the rails, and the board can face either way.
+3. **Cable.** Wrap the USB cable **3 times around the round post**. Then press it into the slot so it comes out of
+   the notch at the back.
+4. **Close.** Line up the **▲ on the base with the bar on the cover**. Push the base up into the cover, then turn it
+   **right** (clockwise looking up at it from below) about a twelfth of a turn, until it **clicks** and the ▲ meets
+   the ▼. The 3 lugs are different sizes, so it only goes in one way.
+
+**Mounting.** Mount it 3–6 ft up, open side down, away from grills, dryer vents and AC units, in shade if you can.
+- **Wall or eave:** use two #8 (4 mm) pan-head screws, one 36 mm above the other. Leave the heads standing 9 mm
+  out from the wall. Hang the cover's keyholes over them and pull it down.
+- **Pole or railing:** use 2 UV-resistant zip ties (up to 9 mm wide). Each goes in one strap slot, across the front
+  of the plate and out of the other. The rails on the back centre it on a pole.
+- **Cable:** let the cable hang in a **drip loop** lower than the sensor before it goes up to the charger, so
+  water drips off the bottom of the loop.
+
+The cover can go on the wall first. Do setup with the base in your hand, where the blue light is visible, then twist
+it in. To change WiFi with a phone, turn the base off to reach the FLASH button. The light can't be seen once it's
+closed, so the setup page and `/my` show the status, as before.
+
+![Exploded view](img/exploded.png)
 
 ## Printing
-- **Material.**
-  - **Outdoors:** ASA if you have an enclosed printer. It handles heat up to 92–100 °C and is UV-rated, but it
-    needs ventilation for fumes. Otherwise use PETG (heat limit 62–71 °C). In one 24-hour UV test, printed PETG
-    lost about 36% of its strength, so print it in a **light color**, mount it in **shade**, and check it yearly.
-  - **Not PLA.** It softens near 57–60 °C and breaks down in sunlight. It's fine for indoor-only cases.
-- **Settings:** 0.2 mm layers, 3–4 walls, 20–25% infill.
-- **Clearances:** 0.5 mm between the tray and the cover, 0.4 mm around the sensor. If your printer runs tight or
-  loose, change `Fit.slide` / `Fit.part` and regenerate.
-- **Material and time:** about 107 cm³ of solid volume, so roughly 60–80 g and $1.50–2.00 of filament per case
-  at typical settings (an estimate). Check the exact grams and print time in your slicer.
+- **Material: ASA, white or a light colour.**
+  - ASA is UV-stable outdoors (Prusa, Bambu and Polymaker all rate it for outdoor use). Its heat-deflection
+    temperature is 86–100 °C at 1.8 MPa, well above the ~60 °C a light case reaches in full sun.
+  - ASA needs an **enclosed printer** and ventilation (fumes).
+  - **PETG** works only for a sensor **in shade**. Its heat-deflection temperature is 62–75 °C, which is too close
+    to 60 °C: it can creep or sag in direct summer sun (it fails the heat-margin check below). Makers make no UV
+    claim for it.
+  - **Not PLA:** it softens near 55–60 °C and breaks down in sunlight.
+- **Settings:**
+  - 0.4 mm nozzle, 0.2 mm layers, **4 walls**, 5 top and 5 bottom layers, 25% gyroid infill. Most walls are
+    2.4–5 mm thick, so they print nearly solid.
+  - **No supports.** A 5 mm brim on the cover helps ASA stay flat. Put the seam at the rear.
+  - Temperatures and fan: use the filament maker's settings (typically ASA 250–260 °C nozzle, 90–110 °C bed, fan
+    0–30%).
+- **Wall thicknesses:**
 
-## Build steps with the case (proposed; needs the founder's OK before it replaces the guide)
-1. Stand the air sensor in its four corner holders, **round fan grille facing down** (the cable socket faces up).
-2. Plug the sensor's small cable into its top and into the adapter board. Lay the adapter board in the front-right
-   bay (an optional zip tie goes through the two slots).
-3. Connect the 4 colored wires as on the card.
-4. Set the WiFi board in its four corner holders, **USB socket toward the cable slot**. Plug in the USB cable and
-   drop the cable into the slot.
-5. Set it up (unchanged), then slide the cover down over the tray until **both sides click**.
-6. Mount it **open side down**, 3–6 ft up (EPA's breathing-height range), with screws or zip ties through the
-   ears. Keep it away from grills, dryer vents, AC units and building exhausts, and in shade if you can.
+  | Part | Thickness |
+  |---|---|
+  | Cover body | 2.4 mm |
+  | Cover lock band | 4.0 mm (2.4 behind the lug grooves) |
+  | Roof | 2.5 mm (measured square to the surface) |
+  | Back plate | 5.0 mm |
+  | Webs and rails | 3–4 mm |
+  | Base ring | 3.0 mm |
+  | Base neck and click arms | 2.0 mm |
+  | Holders, bin, rails, divider | 2.0 mm |
+  | Cable post | 13 mm across |
+  | Insect-grille bars | 1.6 mm (the one exception, see the checks) |
+- **Clearances** (change them in `Fit` if your printer runs tight):
+
+  | Where | Gap |
+  |---|---|
+  | Base to cover | 0.3 mm a side |
+  | Around the dust sensor | 0.3 mm a side |
+  | WiFi board in its rails | 0.2 mm a side |
+  | Lugs | 0.4 mm |
+
+  The click bump flexes 0.6 mm.
+- **Plastic and cost:** cover 110 cm³ and base 49 cm³, about **170 g of ASA**. That's roughly **$4–5 per housing**
+  at an assumed $25–30 per kg spool, about $2.50 more than the old case's estimate. Check grams and print time
+  (several hours) in your slicer. This changes the cost per kit (decision #20).
+
+## Strength and geometry checks
+Run `hardware/.venv/bin/python hardware/enclosure/check_strength.py`. It prints the full tables with the working,
+and its exit code is 1 if any check fails for ASA.
+
+**Method:**
+- **Material values:** the lowest of three makers' data sheets (Prusament, Polymaker, Bambu) for each property.
+- **Across layers (Z):** the lowest published layer-adhesion value. ASA is 11 MPa (Prusament's interlayer test);
+  Polymaker and Bambu publish 31–32 MPa.
+- **Hot derating at 60 °C:** ASA ×0.75 and PETG ×0.5. These factors are judgement, based on the cited HDT and DMA
+  data, not a published curve.
+- **Safety factors:** ×2 on lasting loads, and ×1.5 on break strain for a drop.
+- **Direction:** every stress that pulls layers apart is checked against the Z values.
+
+Snapshot (ASA, design material):
+
+| Check | Value | Limit | Result |
+|---|---|---|---|
+| Wind 45 m/s (100 mph) on the 110 cm² side area, Cf 1.3 | 17.8 N | (load) | info |
+| Keyhole: screw head pulling through (worst: 100 N pressed on the roof → 66 N per screw) | 0.60 MPa | 2.06 (layer shear) | PASS |
+| Keyhole lips bending | 0.68 MPa | 13.9 | PASS |
+| Strap slots: plate bridge (100 N hand-tightened zip tie + all the wind) | 2.94 MPa | 4.12 (across layers) | PASS |
+| Webs, body to plate | 0.23 MPa | 2.06 | PASS |
+| Twist-lock lugs, 50 N cable tug + weight (stress / limit) | 0.35 | 1.0 | PASS |
+| Cover groove ledge + wall, same load | 0.23 | 1.0 | PASS |
+| Twist-lock lugs, all the 45 m/s wind through the lock | 0.13 | 1.0 | PASS |
+| Click arm strain (flexes 0.6 mm) | 0.92 % | 1.14 % (snap-fit, repeated use) | PASS |
+| Roof, 100 N hand press, in-layer | 6.4 MPa | 13.9 | PASS |
+| Roof, 100 N hand press, across layers | 3.2 MPa | 4.12 | PASS |
+| Roof, 0.5 m wet snow (12 N) | 0.03 MPa | 4.12 | PASS |
+| Cable: 50 N tug → force left at the USB plug (3 turns, μ 0.2) | 1.15 N | 4.0 (8 N plug hold / 2) | PASS |
+| Cable post bending, across layers | 3.0 MPa | 4.12 | PASS |
+| Drop 2 m: base stays locked (lugs unloaded; shoulder bearing) | 4.4 MPa | 27.8 | PASS |
+| **Drop side-on onto the drip edge: crack-free height (conservative)** | **0.86 m** | 2 m | **WARN** |
+| Heat: HDT margin above 60 °C | 26 °C | 15 °C | PASS |
+| STLs watertight, walls ≥ 2 mm (except the 1.6 mm grille bars), overhangs ≤ 45° (widest flat ledge 1.0–1.5 mm, the lug undersides), fits 220×220×250 | | | PASS |
+| Fit: every part clear, base slides in and turns, keyed, 57–59 × 30.5–31.5 mm boards held, divider misses the inlet and fan | | | PASS |
+| Air: grille under the inlet chamber | 250 mm² | 20 mm² (sensor inlet) | PASS |
+
+**The drop WARN:**
+- **What the estimate says:** a 2 m side-on drop onto concrete, landing on the drip edge, may crack the drip edge.
+  It is crack-free up to about 0.86 m.
+- **Why it's conservative:** it treats the drip edge as a free ring squeezed across a diameter, ignoring the
+  bracing from the curved roof.
+- **Why the result is uncertain:** for a stiff edge like this, hand calculations can't say whether a dent or a
+  crack happens.
+- **What still holds:** the lock and the parts inside stay put in every drop direction.
+- **What decides it:** the physical drop test.
+
+PETG passes the same strength rows, but fails the heat margin (2 °C against 15 °C), hence shade-only.
+
+## Test list for the first print (needed before kits use it)
+1. **Fit.**
+   - Measure 3 WiFi boards from *our supplier*: width, PCB thickness, and how close the RST/FLASH buttons are to
+     the long edges near the USB end. The rails grip the outer 2 mm.
+   - Check the dust sensor, adapter, board, plug and 3 turns of *our* USB cable fit.
+   - The base must click in and come off by hand. Do it 20 times.
+2. **Drop from 2 m onto concrete:**
+   - **Drops:** side-on (drip edge first), roof first, and base first.
+   - **Look for:** cracks (the drip edge is the expected weak spot), the base staying locked, and parts staying in.
+     Repeat from 1 m if 2 m cracks it.
+3. **Strap pull and cable tug:**
+   - Zip-tie it to a pole and hang 5 kg from it for 1 minute.
+   - Do the same hung on the two screws.
+   - Tug the USB cable hard (about 5 kg). The sensor must keep running, with no restart in its health data.
+4. **Rain:** 10 minutes of garden hose on "shower", from above and from the side at 45°. Then open it. Everything
+   above the grille must be dry.
+5. **A day in sun** in summer. Check the case temperature (the PMS5003T reports one) and that the sensor doesn't
+   restart. Then check that the base still turns and clicks and nothing has sagged.
+6. **Air:** run two sensors side by side for 24 h, one in the housing and one bare. Readings should match within
+   the sensor's spec (±10 µg/m³ below 100).
+7. **Outdoor soak:** 2–4 weeks outside. Check for insects, warping and the click.
 
 ## Regenerating
 ```bash
 python3.12 -m venv hardware/.venv && hardware/.venv/bin/pip install -r hardware/requirements.txt
-hardware/.venv/bin/python hardware/enclosure/make_enclosure.py --preview /tmp/case-preview
+hardware/.venv/bin/python hardware/enclosure/make_enclosure.py --preview hardware/enclosure/img
+hardware/.venv/bin/python hardware/enclosure/check_strength.py
 ```
-It prints the size and fit checks, and exits with an error if a part overlaps. The checks use stand-in blocks for:
-- the sensor;
-- the largest board size any source lists;
-- the jumper wires under the board;
-- a Molex micro-USB plug.
+- **Generator:** prints the size and the fit checks, and exits with an error if anything clashes. The fit checks
+  use stand-in blocks for the dust sensor, its plug, the adapter, the largest and smallest boards, the jumper wires,
+  a Molex micro-USB plug, and 3 turns of a 5 mm cable.
+- **Dependencies:** none new (manifold3d, numpy, matplotlib, as before).
 
 ## Part sizes (sources)
 | Part | Size used | Source |
 |---|---|---|
-| PMS5003 body | 50 × 38 × 21.2 mm | [Plantower manual V2.3](https://cdn-shop.adafruit.com/product-files/3686/plantower-pms5003-manual_v2-3.pdf) (50×38×21); the PMS5003S drawing gives the face as 21.20 |
-| PMS5003 openings | Inlet: 4 × Ø2.5 holes, 6–18 mm from one end. Outlet: Ø18 fan, centred 35.8 mm from that end. Cable socket on the opposite face | Same manuals. The fan is the exhaust ([Ouimette et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11236278/)) |
-| PMS5003 install rules | Openings flush to the wall, or a shield between inlet and outlet; outlet kept clear; ≥20 cm above the floor; ≥30 s warm-up | Manual V2.3 |
-| NodeMCU V3 LoLin | 57–59 × 30.5–31.5 mm (sources disagree), so the pocket is 60 × 32.5 | [fritzing forum](https://forum.fritzing.org/t/nodemcu-v3-parts-library/3422), [make-it.ca](https://www.make-it.ca/nodemcu-details-specifications/), KiCad and OpenSCAD community models |
-| Under-board space | 2.5 mm header plastic + 14 mm Dupont housing + wire bend → 25 mm | [Pololu 1900](https://www.pololu.com/product/1900), [Pololu 965](https://www.pololu.com/product/965) |
-| Micro-USB plug | Overmold 10.8 × 6.4 × 25.6 mm (Molex 68784) → 34 mm left free | Molex flyer |
-| Printing rules | 0.5 mm snap-fit clearance, 2 mm walls, clips not built along Z | [Protolabs Network (Hubs)](https://www.hubs.com/knowledge-base/how-design-snap-fit-joints-3d-printing/) |
-
-## Test list for the first print (needed before kits use it)
-1. **Fit:** the sensor drops into its holders, and a real board from *our supplier* sits in its corner holders.
-   Measure 3 boards with calipers. The USB plug and cable fit, and the cover clicks on and comes off again.
-2. **Air:** run two sensors side by side for 24 h, one in the case and one bare. Readings should match within the
-   sensor's own spec (±10 µg/m³ below 100). Do the same comparison for the **current kit's box + tubing**: the
-   research suggests tubing may lower readings.
-3. **Rain:** spray it from above and from the side for 5 minutes with a hose on "shower". The inside of the cover
-   above the tray must be dry.
-4. **Heat:** a day in direct sun in summer. The PMS5003 is rated to 60 °C, so the inside must stay well below that.
-   The firmware's health data shows whether the board restarts.
-5. **Outdoor soak:** 2–4 weeks outside. Check for insects, warping, and the catches still clicking.
+| **PMS5003T** (dust + temperature/humidity) | Same body, openings, M2 holes and 8-pin 1.25 mm connector as the PMS5003. The drawing pages are identical (50 × 38 × 20.9 mm) | Plantower spec "PMS5003T" PTQ3007-2015 V1.1, 2019 ([copy](https://sensor360.org/files/uploads/pdf/091982fd5ade26c58f1a993fe98f3a73.pdf)), compared page by page with the [PMS5003 manual V2.3](https://www.aqmd.gov/docs/default-source/aq-spec/resources-page/plantower-pms5003-manual_v2-3.pdf). 21.2 mm face used (PMS5003S drawing) for margin |
+| Openings | Inlet: 4 holes, centres 6–18 mm from one end (diameter not dimensioned; ~2.2–2.5 mm). Fan outlet: 18 mm across, centre 35.8 mm from the same end, same face. Plug on the opposite face | Same drawings |
+| Install rules | Openings flush to the wall, or a shield between inlet and outlet. Enclosure opening not smaller than the inlet. 2 cm clear around the outlet (PMS5003T only). Outdoor use needs protection from rain, snow and dust | Same specs |
+| Adapter board | Sellers list 17–20 × 11–18 mm, no mounting holes, so the bin is 22 × 9.6 mm inside and 19 mm deep above the grille | [Pimoroni PIM477](https://shop.pimoroni.com/products/particulate-matter-sensor-breakout), RoboticsBD listing |
+| NodeMCU V3 LoLin | 57–59 × 30.5–31.5 mm (no official drawing); header pins start ≥ 9.45 mm from the short edges | [Berrybase](https://www.berrybase.de/en/nodemcu-v3-esp8266-development-board-ch340g), [ocinside](https://ocinside.de/review/wlan_esp8266/2), fritzing/make-it.ca |
+| Jumper space | 2.5 mm header + 14 mm Dupont housing + bend → 22.5 mm behind the board | [Pololu 1900](https://www.pololu.com/product/1900), [Pololu 965](https://www.pololu.com/product/965) |
+| Micro-USB plug | Overmold 10.8 × 6.4 × 25.6 mm (Molex 68784). Holds ≥ 8 N after 10,000 cycles | Molex flyer; USB-IF Micro-USB spec 1.01 §6.3 |
+| Masses | PMS5003 + cable + adapter 42.2 g; NodeMCU ~10 g | [Adafruit 3686](https://www.adafruit.com/product/3686); retailer listings |
+| PurpleAir (inspiration only) | Open side down, don't cover the base, avoid vents and grills | [PurpleAir community: installation](https://community.purpleair.com/t/sensor-installation/3755), [mesh FAQ](https://community.purpleair.com/t/q-can-i-add-a-mesh-screen-to-my-sensor-to-keep-out-bugs-and-critters/845) |
 
 ## Not covered
-- **Other boards:** the narrow NodeMCU "Amica" (CP2102, 49 × 26 mm) doesn't fit the LoLin holders. Kits buy LoLin
-  CH340 boards.
-- **The FLASH button** is inside the case. For "new WiFi with a phone", open the case first.
-- **The status light** isn't visible once the case is closed. The setup page and `/my` show the status instead.
+- **The status light** can't be seen with the base in. Setup is done with the base in your hand.
+- **Other boards:** the narrow NodeMCU "Amica" (CP2102, 49 × 26 mm) won't stay in the rails. Kits buy LoLin CH340
+  boards.
+- **Hail impact** isn't calculated (hailstones shatter, and hand calculations can't model that). Watch for it in
+  the outdoor soak.
+- **Wind tunnel or CFD:** the air path was checked by area only, not by measuring the airflow.
