@@ -30,7 +30,8 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] 👤 Until the bench board has a PMS5003T, flash it with `pio run -d firmware -e dev-pms5003 -t upload --upload-port <port>` and don’t
       OTA it the 0.8.0 release (built for the T model): a plain PMS5003 would send wrong temperature/humidity.
 - [x] ~~Pick the v1 humidity part~~: decided 2026-12-01 (PMS5003T).
-- [ ] 👤 ProseFire Alerts (2026-12-01): deploy the `alerts`/`madavi` functions to dev, register the iOS/Android/web apps
+- [ ] 👤 ProseFire Alerts (2026-12-01): (deployed to dev 2026-12-01 from `alerts-app`: rules, all functions incl. new
+      `alerts` + `madavi`, hosting; web app checked against dev with FDK7NA + esp8266-11001626) register the iOS/Android/web apps
       in the Firebase console, upload the APNs key, fill `app/firebase.env.json`, then test a real push (steps in
       `app/README.md`). Install Xcode + the Android toolchain to build the phone apps.
 - [ ] 👤 Madavi: look at the test sensor's graph (link in decisions.md, 2026-11-30) and decide when to switch to "all"
