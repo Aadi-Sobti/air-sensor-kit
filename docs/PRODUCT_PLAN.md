@@ -21,7 +21,7 @@ marked **(decision)** are the founder's call and are listed in `docs/decisions.m
 
 ## 1. The exact build (v1 kit with the printed case)
 **Parts:**
-- PMS5003 + its 8-pin cable + adapter board;
+- PMS5003T (dust + temperature + humidity; decision 2026-12-01) + its 8-pin cable + adapter board;
 - NodeMCU V3 LoLin (CH340);
 - 4 jumper wires (red VIN, black G, blue D1, yellow D2);
 - USB cable;
@@ -60,7 +60,8 @@ open sensor either way (case test list, step 2).
 Two new notices, both in `/my` and in web push, with no hardware change:
 
 ### 2a. "Your sensor may need a replacement"
-The PMS5003 has no fan or laser status (its data frame's spare field is "reserved"), so we infer health:
+The PMS5003T has no fan or laser status (its frame's last word is a version number and an "error code" whose values
+Plantower doesn't document; the firmware reports the version as `pms_ver`), so we infer health:
 | Signal | Rule (starting point; tune with real data) | Source |
 |---|---|---|
 | Age | Gentle reminder at **3 years** of runtime (hot, dusty outdoor sites: ~2.5). The datasheet MTTF is ≥3 years. PurpleAir says ~2 years, and an EPA-co-authored study found ~2% of sensors permanently degraded and suggests servicing after ~4 years (~3 in hot-dry climates) | [Plantower V2.3](https://cdn-shop.adafruit.com/product-files/3686/plantower-pms5003-manual_v2-3.pdf), [deSouza 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10208317/) |
@@ -74,7 +75,8 @@ The PMS5003 has no fan or laser status (its data frame's spare field is "reserve
 - Say "may need a replacement". Never "broken".
 - Say what to try first: check for insects or spider webs at the bottom opening, then unplug and replug.
 - Never suggest canned air: in one study it didn't help and may have damaged a fan (PurpleAir's guide differs).
-- **Spare parts:** a replacement PMS5003 costs about $10–20 and fits the same holders without tools.
+- **Spare parts:** a replacement PMS5003T costs about $17–31 (unverified listings, `docs/COSTS.md`) and fits the same
+  holders without tools (same body as the PMS5003).
 
 **Cost:**
 - **Runtime:** a daily job over data we already store, so effectively $0 at pilot scale.
@@ -128,12 +130,12 @@ codebase and privacy labels.
 |---|---|---|
 | **ESP32-C3-MINI-1 module** (WiFi + Bluetooth LE) on our own circuit board | Already FCC modular-approved (FCC ID 2AC7Z-ESPC3MINI1), so the radio needs no certification of its own; Bluetooth allows app setup; Espressif promises ≥12 years of supply from 2021 | [Espressif FCC certificate](https://documentation.espressif.com/ESP32-C3-MINI-1%20FCC%20Certification.pdf), [longevity commitment](https://www.espressif.com/en/products/longevity-commitment) |
 | Not NodeMCU dev boards | Espressif marked the ESP8266 "not recommended for new designs" in 2025. The ESP-12 modules on clones have vendor-specific or unverifiable FCC IDs | [ESP8266EX datasheet v7.1](https://documentation.espressif.com/0a-esp8266ex_datasheet_en.html) |
-| PMS5003 (same sensor), on its 8-pin socket on the board | No jumper wires; same holders | n/a |
+| PMS5003T (same sensor), on its 8-pin socket on the board | No jumper wires; same holders | n/a |
 | Humidity sensor on the board, placed in outside air | Needed for EPA's correction formula. Calibrate first: the published formula used PurpleAir's internal, warmer and drier humidity reading | [Barkjohn 2021](https://amt.copernicus.org/articles/14/4617/2021/) |
 | USB-C, and the charger included | PurpleAir ships without one, which adds a purchase step for buyers | maker's store pages |
 | Status light visible through the case, and a reset button reachable from outside | Today both are hidden inside | n/a |
 
-**Cost per unit (estimate, needs quotes):** module, board, assembly, PMS5003 ($10–20), case and charger,
+**Cost per unit (estimate, needs quotes):** module, board, assembly, PMS5003T (≈ $17–31, unverified), case and charger,
 roughly **$30–45** at a few hundred units. The case is printed, or injection-molded at volume (a mold is a one-time
 cost of thousands of dollars; get quotes). The Home Beacon section of `FUTURE.md` has comparable part prices.
 
@@ -158,7 +160,7 @@ cost of thousands of dollars; get quotes). The Home Beacon section of `FUTURE.md
 - **Charger:** buy a branded charger that already has its own FCC authorization, DOE efficiency marking and
   UL/ETL listing. A UL listing for the 5 V sensor itself isn't federally required. Many retailers, and workplaces
   (OSHA), want it, so plan for UL/IEC 62368-1 if selling through stores or to schools and agencies.
-- **Laser:** the PMS5003 contains a laser. Ask Plantower whether it's an FDA-certified laser component, which
+- **Laser:** the PMS5003T contains a laser. Ask Plantower whether it's an FDA-certified laser component, which
   decides whether we file an FDA laser report or only keep records (21 CFR 1040.10/1002).
 - **Claims (FTC):**
   - Every advertised claim needs evidence first.
@@ -185,7 +187,7 @@ Price: decision #24. The finished sensor:
 - gives "higher than your usual" notices;
 - keeps working on its own if our server ever goes away.
 
-**One PMS sensor or two (decision #25):** one PMS5003 instead of two means the EPA AirNow Fire and Smoke Map can't
+**One PMS sensor or two (decision #25):** one PMS5003T instead of two means the EPA AirNow Fire and Smoke Map can't
 run its A/B check on our data. Either use **two sensors in the outdoor product** (about +$10–20 per unit) or meet
 EPA's data acceptance protocol another way.
 
@@ -254,6 +256,6 @@ must be built **with** agencies, not around them. The partner view's design is i
 
 ## 7. Sources not yet checked (from the research)
 - **No manufacturer drawing exists for the NodeMCU LoLin.** Measure our supplier's boards.
-- **Which end of the PMS5003 the cable socket sits at, and the adapter board's size:** measure a real unit.
+- **Which end of the PMS5003T the cable socket sits at (same drawing as the PMS5003), and the adapter board's size:** measure a real unit.
 - **No long-term outdoor UV data for printed PETG or ASA:** that's why the outdoor soak test matters.
 - **The FCC status of the ESP-12F modules on our boards:** read the FCC ID printed on the module's metal can.

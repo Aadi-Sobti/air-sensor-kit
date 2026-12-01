@@ -1,11 +1,15 @@
-// PMS5003 driver: passive mode (we ask for each reading), warm-up discard, averaging, error counters.
+// PMS5003 / PMS5003T driver: passive mode (we ask for each reading), warm-up discard, averaging, error counters.
+// Both models speak the same protocol; the model only changes how data 11/12 are read (see pms5003.h).
 #pragma once
 #include "pms5003.h"
 #include "pms_link.h"
 
 class PmsDriver {
  public:
-  explicit PmsDriver(PmsLink& link) : link_(link) {}
+  explicit PmsDriver(PmsLink& link, core::PmsModel model = core::PmsModel::kPms5003)
+      : link_(link), avg_(core::kPmsWarmupMs, model) {}
+  core::PmsModel model() const { return avg_.model(); }
+  uint32_t climateRejects() const { return avg_.climateRejects(); }
   void begin(uint32_t nowMs);
   // Call often from loop(): sends read requests, drains bytes, handles silence. Non-blocking.
   void poll(uint32_t nowMs);

@@ -42,3 +42,22 @@ export function wifiLevel(rssi: number | null | undefined): "strong" | "ok" | "w
   if (typeof rssi !== "number") return null;
   return rssi >= -60 ? "strong" : rssi >= -72 ? "ok" : "weak";
 }
+
+export interface ClimateText { f?: string; c?: string; rh?: string }
+
+/**
+ * Temperature + humidity from the PMS5003T (owner page only). °F rounded to whole degrees, °C to one decimal,
+ * humidity to a whole percent (the sensor is ±3 %). Numbers use the page language's decimal mark ("21,5" in Spanish).
+ * Returns null when neither was measured (plain PMS5003 or older firmware).
+ */
+export function formatClimate(lang: string, tempC: number | null | undefined, rh: number | null | undefined): ClimateText | null {
+  const fmt = (v: number, digits: number) =>
+    new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v || 0); // never "-0"
+  const out: ClimateText = {};
+  if (typeof tempC === "number" && Number.isFinite(tempC)) {
+    out.f = fmt(Math.round((tempC * 9) / 5 + 32), 0);
+    out.c = fmt(Math.round(tempC * 10) / 10, 1);
+  }
+  if (typeof rh === "number" && Number.isFinite(rh)) out.rh = fmt(Math.round(rh), 0);
+  return Object.keys(out).length ? out : null;
+}
