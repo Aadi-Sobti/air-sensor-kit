@@ -25,6 +25,9 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] Borrow an Android phone for the M6 phone-setup check (10 min), whenever convenient.
 - [ ] Final project/nonprofit name (decisions.md #1). "ProseFire" is a placeholder; needed before M9 labels.
 - [ ] Review provisional decisions #3, #4, #5, #6 in docs/decisions.md (and docs/COSTS.md).
+- [ ] 👤 Pick the v1 humidity part (decision 2026-11-30; comparison from the agent). It changes cost per kit and wiring.
+- [ ] 👤 Madavi: look at the test sensor's graph (link in decisions.md, 2026-11-30) and decide when to switch to "all"
+      (pre-"all" checklist in M8).
 
 ---
 
@@ -326,7 +329,7 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       P1 = PM10 / P2 = PM2.5, no timestamp — the server stamps arrival); airrohr source read via the GitHub API
       (`defines.h` "#define PMS_API_PIN 1"; it reads PMS frame bytes 10–15 = the atmospheric PM1/PM2.5/PM10 per the
       Plantower datasheet, sent as P0/P2/P1). `backend/functions/src/forward.ts` + task-queue worker
-      `forwardSensorCommunity` (retries 5×, 30–300 s backoff, ≤ 5/s); ingest enqueues only when SC_FORWARD_ENABLED
+      `forwardSensorCommunity` (4 attempts, 20–120 s backoff, ≤ 5/s); ingest enqueues only when SC_FORWARD_ENABLED
       is true AND `devices.scRegistered` is true, only the newest reading < 5 min old, and a queue failure never fails
       an upload. No location is sent (Sensor.Community gets one only at registration). Tests: backend 90 (5 new).
       Deployed to dev 2026-11-22 with SC_FORWARD_ENABLED=false: deploy log "functions[forwardSensorCommunity(us-east1)]
@@ -347,6 +350,22 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       home address; (3) in the Firebase console set `devices/esp8266-11001626.scRegistered = true` (boolean) and
       tell the agent, who turns the flag on for dev and checks maps.sensor.community.
 - **Done when:** one test sensor shows on maps.sensor.community.
+- [x] **Madavi** (founder decision 2026-11-30: Madavi only for now, no Sensor.Community sign-up; test sensor first).
+      Same queued task + worker as Sensor.Community: `forwardTask` sends to each destination in `dests`; Madavi gets one
+      HTTPS POST to `api-rrd.madavi.de/data.php` (X-Sensor, no X-Pin, `PMS_P0/P1/P2`, airrohr master e43cf8f), first
+      attempt only (a Sensor.Community retry never re-sends it), own 5 s timeout, redirects not followed. Switch:
+      `MADAVI_FORWARD` ("" / "all" / device IDs). Review fixes: "not chosen yet" counts as inside for Sensor.Community
+      and Madavi "all"; a setup choice in an upload updates the device cache at once; the worker runs on `gcf_gen1`.
+      Backend tests 110 (10 new). **Deploy order matters:** deploy `functions:forwardSensorCommunity` before
+      `functions:ingest` (an old worker would send Madavi-only tasks to Sensor.Community). Deployed to dev 2026-12-01
+      in that order (`logs/deploy-madavi-*.log`).
+- [ ] 👤 **Before Madavi "all"** (pre-"all" checklist): (1) setup notice EN + ES (web /setup, /claim, phone page in
+      firmware, USER_FLOW, guide) names Madavi; (2) "Delete my data" wording says copies already sent to Madavi stay
+      there; (3) ask Madavi's operator (Impressum) about terms and keeping data; (4) measure the worker's time per send
+      in dev and add a Madavi row to `docs/COSTS.md`; (5) decide what to do when a kit's chip ID already exists on Madavi
+      (ESP8266 chip IDs are only 24 bits; sensors-software issue #633); (6) if the forward task is enqueued with an IAM
+      error (`sc_enqueue_failed` in ingest logs), the compute service account needs Cloud Tasks Enqueuer + Service
+      Account User + invoker on `forwardSensorCommunity`.
 
 ### M9 OTA + factory provisioning
 - [x] Signed OTA (dev key), manifest, staged rollout. Firmware 0.7.x. `firmware/src/ota.cpp` + `lib/core/src/ota_policy.*`:
