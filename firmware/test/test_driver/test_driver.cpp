@@ -19,6 +19,7 @@ class MockLink : public PmsLink {
   bool answerReads = true;
   bool dead = false;
   uint16_t pm25 = 9;
+  uint16_t d11 = 0, d12 = 0;
 
   void begin() override {}
   int available() override { return static_cast<int>(rx.size()); }
@@ -36,6 +37,8 @@ class MockLink : public PmsLink {
   void pushFrame(size_t cut = kPmsFrameSize) {
     PmsFrame f{};
     f.pm25_cf1 = f.pm25_atm = pm25;
+    f.counts[4] = d11;  // PMS5003T: temperature x10
+    f.counts[5] = d12;  // PMS5003T: humidity x10
     uint8_t buf[kPmsFrameSize];
     encodePmsFrame(f, buf);
     for (size_t i = 0; i < cut; i++) rx.push_back(buf[i]);
@@ -147,8 +150,45 @@ static void test_parser_reset_counts_partial() {
   TEST_ASSERT_EQUAL_UINT32(1, p.stats().partial_dropped);
 }
 
+static void test_t_model_averages_temperature_and_humidity_after_warmup() {
+  MockLink link;
+  link.d11 = 400;  // 40.0 C during spin-up: must not be averaged
+  link.d12 = 100;
+  PmsDriver d(link, PmsModel::kPms5003T);
+  TEST_ASSERT_TRUE(d.model() == PmsModel::kPms5003T);
+  d.begin(0);
+  run(d, 0, 29000);
+  link.d11 = static_cast<uint16_t>(-12);  // -1.2 C
+  link.d12 = 655;                          // 65.5 %
+  run(d, 29005, 60005);
+  PmsAverage a;
+  d.takeAverage(a);
+  TEST_ASSERT_EQUAL_UINT16(13, a.samples);
+  TEST_ASSERT_EQUAL_UINT16(13, a.climate_samples);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, -1.2f, a.temp_c);
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 65.5f, a.rh);
+  TEST_ASSERT_EQUAL_UINT8(4, a.count_bins);
+  TEST_ASSERT_EQUAL_UINT32(0, d.climateRejects());
+}
+
+static void test_plain_model_driver_reports_no_climate() {
+  MockLink link;
+  link.d11 = 250;
+  link.d12 = 500;
+  PmsDriver d(link);  // default: plain PMS5003
+  d.begin(0);
+  run(d, 0, 60005);
+  PmsAverage a;
+  d.takeAverage(a);
+  TEST_ASSERT_EQUAL_UINT16(13, a.samples);
+  TEST_ASSERT_EQUAL_UINT16(0, a.climate_samples);
+  TEST_ASSERT_EQUAL_UINT8(6, a.count_bins);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_t_model_averages_temperature_and_humidity_after_warmup);
+  RUN_TEST(test_plain_model_driver_reports_no_climate);
   RUN_TEST(test_begin_sends_wake_and_passive_then_reads_every_2_5_s);
   RUN_TEST(test_silence_reinits_and_restarts_warmup);
   RUN_TEST(test_unsolicited_frames_reassert_passive_and_restart_warmup);

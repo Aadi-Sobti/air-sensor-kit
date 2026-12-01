@@ -72,9 +72,33 @@ static void test_payload_shape() {
   TEST_ASSERT_EQUAL_STRING(
       "{\"fw\":\"0.3.0\",\"uptime_s\":1234,\"rssi\":-61,\"readings\":[{\"ts\":1795280000,\"n\":60,"
       "\"pm1_cf1\":5.2,\"pm25_cf1\":8.0,\"pm10_cf1\":11.0,\"pm1_atm\":5.0,\"pm25_atm\":8.0,\"pm10_atm\":11.0,"
-      "\"counts\":[1500,450,80,10,2,1],\"pm25_cf1_min\":6,\"pm25_cf1_max\":12}],"
+      "\"counts\":[1500,450,80,10,2,1],\"pm25_cf1_min\":6,\"pm25_cf1_max\":12,\"temp_c\":null,\"rh\":null}],"
       "\"errors\":{\"csum_err\":2,\"sensor_ok\":1}}",
       j.c_str());
+}
+
+// PMS5003T: model name, 4 count bins, temperature (negative allowed) and humidity with one decimal.
+static void test_payload_pms5003t_climate() {
+  UploadInfo info;
+  info.fw = "0.8.0";
+  info.pmsModel = "pms5003t";
+  UploadReading r = sampleReading();
+  r.avg.count_bins = 4;
+  r.avg.climate_samples = 55;
+  r.avg.temp_c = -3.46f;
+  r.avg.rh = 81.25f;
+  UploadReading z = sampleReading();
+  z.avg.count_bins = 4;
+  z.avg.climate_samples = 3;
+  z.avg.temp_c = -0.04f;  // rounds to 0.0, never "-0.0"
+  z.avg.rh = 99.96f;
+  std::string j = buildUploadJson(info, {r, z});
+  TEST_ASSERT_NOT_NULL(strstr(j.c_str(), "\"rssi\":0,\"pms_model\":\"pms5003t\",\"readings\":["));
+  TEST_ASSERT_NOT_NULL(strstr(j.c_str(), "\"counts\":[1500,450,80,10],"));
+  TEST_ASSERT_NULL(strstr(j.c_str(), "\"counts\":[1500,450,80,10,"));
+  TEST_ASSERT_NOT_NULL(strstr(j.c_str(), "\"pm25_cf1_max\":12,\"temp_c\":-3.5,\"rh\":81.2}"));
+  TEST_ASSERT_NOT_NULL(strstr(j.c_str(), "\"temp_c\":0.0,\"rh\":100.0}"));
+  TEST_ASSERT_NULL(strstr(j.c_str(), "-0.0"));
 }
 
 static void test_payload_setup_is_escaped() {
@@ -290,6 +314,7 @@ int main(int, char**) {
   RUN_TEST(test_hmac_rfc4231_case1);
   RUN_TEST(test_upload_signature_matches_backend_scheme);
   RUN_TEST(test_payload_shape);
+  RUN_TEST(test_payload_pms5003t_climate);
   RUN_TEST(test_payload_setup_is_escaped);
   RUN_TEST(test_reset_info_fields);
   RUN_TEST(test_pending_queue_drops_oldest);

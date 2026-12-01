@@ -100,6 +100,26 @@ describe("owner API (emulator)", () => {
     assert.ok(later.exp > verifySession(PEPPER, token, Math.floor(NOW / 1000))!.exp);
   });
 
+  it("shows the owner the PMS5003T's temperature/humidity and model (newest reading that has them)", async () => {
+    const { id, code } = await owned({ lastSeen: Timestamp.fromMillis(NOW - 60e3) });
+    const ts = Math.floor(NOW / 1000) - 4000; // previous hour's reading
+    await db.doc(`readings_hourly/${id}_${hourKeyUtc(NOW - 3600e3)}`).set({ deviceId: id, latest: { ts, pm25: 8, t: -2.5, h: 77.1 } });
+    await db.doc(`readings_hourly/${id}_${hourKeyUtc(NOW)}`).set({ deviceId: id, uploads: 2, lastSeen: Timestamp.fromMillis(NOW - 60e3),
+      latest: { ts: ts + 3000, pm25: 9 }, // newest reading had no usable temperature/humidity
+      health: { fw: "0.8.0", uptime_s: 60, rssi: -60, errors: { sensor_ok: 1 }, pms_model: "pms5003t", temp_c: null, rh: null } });
+    const token = await login(code);
+    const b = (await handleOwner(db, cfg, req("GET", "/sensor", undefined, token), NOW + 60e3)).body as Record<string, unknown>;
+    assert.deepEqual(b.climate, { tempC: -2.5, rh: 77.1, ts });
+    assert.equal((b.health as { pmsModel: string }).pmsModel, "pms5003t");
+    // plain PMS5003 / older firmware: no climate
+    const other = await owned({ lastSeen: Timestamp.fromMillis(NOW - 60e3) });
+    await db.doc(`readings_hourly/${other.id}_${hourKeyUtc(NOW)}`).set({ deviceId: other.id, uploads: 1, latest: { ts, pm25: 9 },
+      health: { fw: "0.7.6", uptime_s: 60, rssi: -60, errors: {} } });
+    const b2 = (await handleOwner(db, cfg, req("GET", "/sensor", undefined, await login(other.code)), NOW + 60e3)).body as Record<string, unknown>;
+    assert.equal(b2.climate, null);
+    assert.equal((b2.health as { pmsModel: string | null }).pmsModel, null);
+  });
+
   it("rejects wrong codes, tampered and missing sessions", async () => {
     const { code } = await owned();
     const wrong = await handleOwner(db, cfg, req("POST", "/session", { code: "AAAA-AAAA-AA" }, undefined, "198.51.100.1"), NOW);

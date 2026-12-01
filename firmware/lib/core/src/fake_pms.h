@@ -1,4 +1,4 @@
-// Fake PMS5003: synthesizes a realistic byte stream (clean air, smoke spikes, bad checksums, garbage)
+// Fake PMS5003 / PMS5003T: synthesizes a realistic byte stream (clean air, smoke spikes, bad checksums, garbage)
 // so the whole pipeline runs without a sensor. Deterministic for a given seed. Pure C++.
 #pragma once
 #include <cstddef>
@@ -16,6 +16,10 @@ struct FakePmsOptions {
   uint32_t spikeLength = 60;       // frames of smoke at the start of each cycle's second half
   uint16_t baselinePm25 = 8;
   uint16_t spikePm25 = 180;
+  // PMS5003T: data 11/12 carry temperature/humidity (x10) instead of the >5.0/>10 um counts.
+  PmsModel model = PmsModel::kPms5003;
+  int16_t baseTemp10 = 215;   // 21.5 C (negative values test cold weather)
+  uint16_t baseRh10 = 450;    // 45.0 %
 };
 
 class FakePms {

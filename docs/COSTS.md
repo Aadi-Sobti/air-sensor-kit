@@ -73,3 +73,21 @@ lands on the same map key.
 - The worker is one more function invocation per upload, sharing Cloud Run's free 2M requests/month with ingest
   (≈ 34,560 invocations/sensor/month together) → ingest + worker stay free up to ~57 sensors, then ≈ $0.007/sensor/month
   for requests plus a little CPU. Flag OFF (now): $0.
+
+## Kit hardware: PMS5003T instead of PMS5003 (decision 2026-12-01; prices checked 2026-12-01, UNVERIFIED)
+**Per-kit difference vs the PMS5003: probably $0 to +$5, not confirmed.** I could not open any supplier page that
+lists the PMS5003T, so every PMS5003T price below comes from search-engine result snippets, not from the page itself:
+| Supplier listing | What the snippet showed | Page check |
+|---|---|---|
+| AliExpress, one listing selling both models as options ([3256802879548406](https://www.aliexpress.us/item/3256802879548406.html)) | $17.32 (sale; $24.06 list), per-option prices not shown | Redirects to a login page: not opened |
+| AliExpress PMS5003T listing ([3256805129636420](https://www.aliexpress.us/item/3256805129636420.html)) | $17.29 incl. import charges | Not opened (same site) |
+| eBay PMS5003T ([145915275443](https://www.ebay.com/itm/145915275443)) | $31.37 | eBay returns 403 to automated requests: not opened |
+| AirGradient (spare part for its Open Air monitor) | $30.00 | Store page is rendered by JavaScript: no price in the page text |
+| Evelta (India), plain **PMS5003** only ([plantower](https://evelta.com/plantower/)) | ₹1,610.70 ex-GST (≈ $19); no PMS5003T listed | Opened |
+
+- Compared with the 2026-11-30 SHT41 plan (+$6.90/kit plus a 4-wire cable to pack), the PMS5003T is cheaper or about
+  the same and adds no part, wire or packing step.
+- **Founder:** read the PMS5003 and PMS5003T prices off one seller's page (or a Plantower distributor quote) when
+  ordering the bench units, and replace this estimate with the real numbers.
+- **Cloud cost:** two more numbers per reading (`t`, `h`, ≈ 16 bytes in the hourly doc; none when not measured) and
+  three small fields in the hour's health. No extra reads or writes: ≈ $0/month at any fleet size.

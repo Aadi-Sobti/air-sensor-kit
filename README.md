@@ -3,7 +3,7 @@
 _"ProseFire" is a placeholder name._
 
 A low-cost PM2.5 sensor kit that anyone can build and set up in minutes: a NodeMCU (ESP8266) board plus a
-Plantower PMS5003 sensor, a small backend, and a public air-quality map.
+Plantower PMS5003T sensor (dust, plus temperature and humidity), a small backend, and a public air-quality map.
 
 ## What's where
 | Path | What it's for |
