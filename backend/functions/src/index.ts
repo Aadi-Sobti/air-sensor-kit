@@ -6,7 +6,7 @@ import { getStorage } from "firebase-admin/storage";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { defineBoolean, defineSecret } from "firebase-functions/params";
+import { defineBoolean, defineSecret, defineString } from "firebase-functions/params";
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import { getFunctions } from "firebase-admin/functions";
 import webpush from "web-push";
@@ -16,7 +16,7 @@ import { clientIp, handleOwner, sensorHistory } from "./owner/api";
 import { PushSender } from "./publish";
 import { handleClaim } from "./claim";
 import { handleFactory, parseKeyHashes } from "./factory";
-import { forwardOne, ScTask } from "./forward";
+import { forwardTask, parseMadaviSetting, ScTask } from "./forward";
 import { handleIngest } from "./ingest";
 import { defaultDeps, runPublish } from "./publish";
 
@@ -33,6 +33,9 @@ const FACTORY_KEY_HASHES = defineSecret("FACTORY_KEY_HASHES");
 // Sensor.Community forwarding (M8): OFF until the founder confirms with Sensor.Community (backend.md).
 // Set in functions/.env.<project>; each sensor must also have devices.scRegistered = true.
 const SC_FORWARD_ENABLED = defineBoolean("SC_FORWARD_ENABLED", { default: false });
+// Madavi (Sensor.Community's graph server, no sign-up): "" = off, "all" = every outdoor sensor, or a comma-separated
+// list of device IDs (founder decision 2026-11-30: test sensor first). Set in functions/.env.<project>.
+const MADAVI_FORWARD = defineString("MADAVI_FORWARD", { default: "" });
 
 function pushSender(): PushSender | undefined {
   try {
@@ -71,14 +74,17 @@ export const health = onRequest((req, res) => {
 export const ingest = onRequest(
   { cpu: "gcf_gen1", memory: "256MiB", concurrency: 1, maxInstances: 20, timeoutSeconds: 30 },
   async (req, res) => {
-    const enabled = SC_FORWARD_ENABLED.value();
+    const scEnabled = SC_FORWARD_ENABLED.value();
+    const madavi = parseMadaviSetting(MADAVI_FORWARD.value());
+    const anyForwarding = scEnabled || madavi.all || madavi.devices.size > 0;
     const out = await handleIngest(getFirestore(), {
       method: req.method,
       headers: req.headers as Record<string, string | string[] | undefined>,
       rawBody: req.rawBody,
-    }, Date.now(), enabled ? {
-      scEnabled: true,
-      enqueueSc: async (task) => {
+    }, Date.now(), anyForwarding ? {
+      scEnabled,
+      madavi,
+      enqueueForward: async (task) => {
         await getFunctions().taskQueue("locations/us-east1/functions/forwardSensorCommunity").enqueue(task, { dispatchDeadlineSeconds: 60 });
       },
     } : {});
@@ -162,12 +168,18 @@ export const history = onRequest({ memory: "256MiB", maxInstances: 10 }, async (
   res.status(out.status).json(out.body);
 });
 
-/** Task queue worker: one reading -> Sensor.Community, with retries/backoff (never inline in ingest). */
+/**
+ * Task queue worker: one reading -> Sensor.Community and/or Madavi (never inline in ingest). The name stays from M8;
+ * Madavi is Sensor.Community's graph server. Only Sensor.Community failures are retried (see forwardTask).
+ */
 export const forwardSensorCommunity = onTaskDispatched<ScTask>({
   // Retries only for 5xx/429, and only while the reading is still fresh (Sensor.Community stamps arrival time).
   retryConfig: { maxAttempts: 4, minBackoffSeconds: 20, maxBackoffSeconds: 120, maxRetrySeconds: 300 },
   rateLimits: { maxConcurrentDispatches: 10, maxDispatchesPerSecond: 5 },
+  // Smallest instance (like ingest): each run mostly waits on one HTTPS POST, so a full vCPU would bill idle time
+  // (review 2026-11-30: ≈ $14-18/month at 100 sensors on 1 vCPU vs ≈ $2-3 with gcf_gen1; concurrency becomes 1).
+  cpu: "gcf_gen1",
   memory: "256MiB",
 }, async (req) => {
-  await forwardOne(req.data); // throws RetryableError on 5xx/429/network -> the queue retries with backoff
+  await forwardTask(req.data, req.retryCount ?? 0); // throws RetryableError on Sensor.Community 5xx/429 -> retry
 });
