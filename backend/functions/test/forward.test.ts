@@ -16,7 +16,7 @@ import { Reading } from "../src/lib/payload";
 const NOW_S = 1795400000;
 const reading = (ts: number, extra: Partial<Reading> = {}): Reading => ({
   ts, n: 60, pm1_cf1: 9, pm25_cf1: 14, pm10_cf1: 20, pm1_atm: 6.04, pm25_atm: 9.456, pm10_atm: 12, counts: [1, 1, 1, 1, 1, 1],
-  pm25_cf1_min: 10, pm25_cf1_max: 18, ...extra,
+  pm25_cf1_min: 10, pm25_cf1_max: 18, temp_c: null, rh: null, ...extra,
 });
 
 describe("Sensor.Community payload (unit)", () => {

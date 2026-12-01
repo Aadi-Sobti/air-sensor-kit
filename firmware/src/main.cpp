@@ -32,6 +32,7 @@ __attribute__((weak)) PmsLink* devPmsLink() { return nullptr; }  // dev-fake ove
 PmsLink& realPmsLink();
 
 static const uint32_t kHeartbeatMs = 30000;
+static const core::PmsModel kPmsModel = PMS_MODEL_T ? core::PmsModel::kPms5003T : core::PmsModel::kPms5003;
 
 static uint32_t gLastHeartbeat = 0, gLastAverage = 0;
 static PmsDriver* gPms = nullptr;
@@ -123,6 +124,10 @@ static void closeAverage(uint32_t now) {
   LOGF("[pms] n=%u pm25_cf1=%.1f pm25_atm=%.1f pm10_cf1=%.1f c03=%.0f csum_err=%lu partial=%lu timeouts=%lu\n",
                 a.samples, a.pm25_cf1, a.pm25_atm, a.pm10_cf1, a.counts[0], (unsigned long)s.checksum_errors,
                 (unsigned long)s.partial_dropped, (unsigned long)gPms->timeouts());
+  if (kPmsModel == core::PmsModel::kPms5003T) {
+    LOGF("[pms] th_n=%u temp_c=%.1f rh=%.1f th_bad=%lu ver=0x%02x err=0x%02x\n", a.climate_samples, a.temp_c, a.rh,
+         (unsigned long)gPms->climateRejects(), gPms->last().version, gPms->last().error_code);
+  }
   if (a.samples == 0) return;  // warm-up or sensor silent: nothing to report
   if (!timeValid()) {
     LOGLN("[pms] reading dropped: clock not synced yet");
@@ -144,6 +149,7 @@ static void maybeUpload(uint32_t now) {
   }
   core::UploadInfo info;
   info.fw = FW_VERSION;
+  info.pmsModel = core::pmsModelName(kPmsModel);
   info.uptimeS = now / 1000;
   info.rssi = netRssi();
   const core::PmsStats& s = gPms->stats();
@@ -155,6 +161,9 @@ static void maybeUpload(uint32_t now) {
                  {"sensor_ok", gPms->healthy(now) ? 1u : 0u},
                  {"dropped", gPending.dropped()},
                  {"heap", ESP.getFreeHeap()}};
+  // Data 13's version byte: collected from the fleet so a later firmware may tell the two models apart by it.
+  if (gPms->hasLast()) info.errors.emplace_back("pms_ver", gPms->last().version);
+  if (kPmsModel == core::PmsModel::kPms5003T) info.errors.emplace_back("th_bad", gPms->climateRejects());
   const rst_info* ri = ESP.getResetInfoPtr();
   core::appendResetInfo(info.errors, ri->reason, ri->exccause, ri->epc1);
   std::string claimSent = gClaimHash;
@@ -205,8 +214,8 @@ void setup() {
   gIdStatus = fsOk ? loadOrCreateIdentity(gId) : IdentityStatus::kStorageFailed;
   bool cfgOk = fsOk && loadConfig(gCfg);
   if (fsOk) loadUploadState();
-  LOGF("[boot] %s fw=%s env=%s id=%s reset=%s\n", PROJECT_NAME, FW_VERSION, FW_ENV, gId.deviceId.c_str(),
-                ESP.getResetReason().c_str());
+  LOGF("[boot] %s fw=%s env=%s id=%s reset=%s pms=%s\n", PROJECT_NAME, FW_VERSION, FW_ENV, gId.deviceId.c_str(),
+                ESP.getResetReason().c_str(), core::pmsModelName(kPmsModel));
   // Never log the secret, setup password, WiFi credentials, or address.
   LOGF("[identity] %s short_code=%s fs=%s%s config=%s enrolled=%d\n", identityStatusName(gIdStatus),
                 gId.shortCode.empty() ? "(unassigned)" : gId.shortCode.c_str(), fsOk ? "ok" : "FAIL",
@@ -233,7 +242,7 @@ void setup() {
   otaBegin(gId.deviceId);
 
   PmsLink* link = devPmsLink();
-  static PmsDriver driver(link ? *link : realPmsLink());
+  static PmsDriver driver(link ? *link : realPmsLink(), kPmsModel);
   gPms = &driver;
   uint32_t now = millis();
   gPms->begin(now);

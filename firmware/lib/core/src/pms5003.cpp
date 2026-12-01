@@ -22,9 +22,26 @@ void fillFrame(const uint8_t* bytes, PmsFrame& f) {
   f.pm25_atm = be16(d + 8);
   f.pm10_atm = be16(d + 10);
   for (size_t i = 0; i < kPmsCountBins; i++) f.counts[i] = be16(d + 12 + 2 * i);
+  f.version = d[24];
+  f.error_code = d[25];
 }
 constexpr uint16_t kShortFrameLen = 4;
 }  // namespace
+
+const char* pmsModelName(PmsModel m) { return m == PmsModel::kPms5003T ? "pms5003t" : "pms5003"; }
+size_t pmsCountBins(PmsModel m) { return m == PmsModel::kPms5003T ? kPmsTCountBins : kPmsCountBins; }
+
+bool pmsClimate(const PmsFrame& f, PmsModel m, int16_t& temp10, uint16_t& rh10) {
+  if (m != PmsModel::kPms5003T) return false;
+  // Data 11 = temperature x10 (read as signed 16-bit, see pms5003.h), data 12 = humidity x10.
+  const int16_t t = static_cast<int16_t>(f.counts[4]);
+  const uint16_t h = f.counts[5];
+  if (t < kPmsTempMin10 || t > kPmsTempMax10 || h > kPmsRhMax10) return false;
+  if (t == 0 && h == 0) return false;  // empty reading
+  temp10 = t;
+  rh10 = h;
+  return true;
+}
 
 PmsParser::Result PmsParser::step(uint8_t b, PmsFrame& out) {
   if (len_ == 0) {
@@ -136,7 +153,8 @@ void encodePmsFrame(const PmsFrame& f, uint8_t out[kPmsFrameSize]) {
   putBe16(d + 8, f.pm25_atm);
   putBe16(d + 10, f.pm10_atm);
   for (size_t i = 0; i < kPmsCountBins; i++) putBe16(d + 12 + 2 * i, f.counts[i]);
-  putBe16(d + 24, 0);  // reserved
+  d[24] = f.version;  // data 13: version / error code (PMS5003T spec; "reserved" on the PMS5003)
+  d[25] = f.error_code;
   putBe16(out + 30, sum(out, 30));
 }
 
@@ -150,6 +168,15 @@ bool PmsAverager::add(const PmsFrame& f, uint32_t nowMs) {
   const uint16_t v[6] = {f.pm1_cf1, f.pm25_cf1, f.pm10_cf1, f.pm1_atm, f.pm25_atm, f.pm10_atm};
   for (size_t i = 0; i < 6; i++) sum_[i] += v[i];
   for (size_t i = 0; i < kPmsCountBins; i++) sum_[6 + i] += f.counts[i];
+  int16_t t10;
+  uint16_t rh10;
+  if (pmsClimate(f, model_, t10, rh10)) {
+    sumTemp10_ += t10;
+    sumRh10_ += rh10;
+    nClimate_++;
+  } else if (model_ == PmsModel::kPms5003T) {
+    climateRejects_++;
+  }
   if (n_ == 0) {
     min25cf_ = max25cf_ = f.pm25_cf1;
     min25atm_ = max25atm_ = f.pm25_atm;
@@ -166,6 +193,12 @@ bool PmsAverager::add(const PmsFrame& f, uint32_t nowMs) {
 void PmsAverager::take(PmsAverage& out) {
   out = PmsAverage{};
   out.samples = n_;
+  out.count_bins = static_cast<uint8_t>(pmsCountBins(model_));
+  if (nClimate_ > 0) {
+    out.climate_samples = nClimate_;
+    out.temp_c = static_cast<float>(sumTemp10_) / nClimate_ / 10.0f;
+    out.rh = static_cast<float>(sumRh10_) / nClimate_ / 10.0f;
+  }
   if (n_ > 0) {
     const float n = static_cast<float>(n_);
     out.pm1_cf1 = sum_[0] / n;
@@ -182,6 +215,9 @@ void PmsAverager::take(PmsAverage& out) {
   }
   n_ = 0;
   for (auto& s : sum_) s = 0;
+  nClimate_ = 0;
+  sumTemp10_ = 0;
+  sumRh10_ = 0;
 }
 
 }  // namespace core

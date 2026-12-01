@@ -45,12 +45,26 @@ static void num(std::string& o, const char* key, double v, bool integer) {
   o += b;
 }
 
+// Temperature/humidity: one decimal, negatives allowed (temperature), null when the interval had none.
+static void climate(std::string& o, const char* key, bool have, float v) {
+  char b[40];
+  if (!have) {
+    std::snprintf(b, sizeof b, "\"%s\":null", key);
+  } else {
+    double r = static_cast<double>(v);
+    if (r > -0.05 && r < 0.05) r = 0.0;  // never print "-0.0"
+    std::snprintf(b, sizeof b, "\"%s\":%.1f", key, r);
+  }
+  o += b;
+}
+
 std::string buildUploadJson(const UploadInfo& info, const std::vector<UploadReading>& readings) {
   std::string o = "{\"fw\":\"" + jsonEscape(info.fw) + "\"";
   char b[64];
   std::snprintf(b, sizeof b, ",\"uptime_s\":%lu,\"rssi\":%d", static_cast<unsigned long>(info.uptimeS),
                 info.rssi > 0 ? 0 : (info.rssi < -127 ? -127 : info.rssi));
   o += b;
+  if (!info.pmsModel.empty()) o += ",\"pms_model\":\"" + jsonEscape(info.pmsModel) + "\"";
   o += ",\"readings\":[";
   for (size_t i = 0; i < readings.size(); i++) {
     const UploadReading& r = readings[i];
@@ -64,13 +78,16 @@ std::string buildUploadJson(const UploadInfo& info, const std::vector<UploadRead
     num(o, "pm1_atm", a.pm1_atm, false); o += ",";
     num(o, "pm25_atm", a.pm25_atm, false); o += ",";
     num(o, "pm10_atm", a.pm10_atm, false); o += ",\"counts\":[";
-    for (size_t k = 0; k < kPmsCountBins; k++) {
+    const size_t bins = a.count_bins <= kPmsCountBins ? a.count_bins : kPmsCountBins;
+    for (size_t k = 0; k < bins; k++) {
       std::snprintf(b, sizeof b, "%s%lu", k ? "," : "", static_cast<unsigned long>(a.counts[k] + 0.5f));
       o += b;
     }
     o += "],";
     num(o, "pm25_cf1_min", a.pm25_cf1_min, true); o += ",";
-    num(o, "pm25_cf1_max", a.pm25_cf1_max, true);
+    num(o, "pm25_cf1_max", a.pm25_cf1_max, true); o += ",";
+    climate(o, "temp_c", a.climate_samples > 0, a.temp_c); o += ",";
+    climate(o, "rh", a.climate_samples > 0, a.rh);
     o += "}";
   }
   o += "]";

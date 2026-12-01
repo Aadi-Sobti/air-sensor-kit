@@ -89,13 +89,17 @@ async function loadDevice(db: Firestore, id: string, nowMs: number, fresh: boole
   return entry;
 }
 
+// t / h (PMS5003T temperature deg C / humidity %) are left out when not measured, to keep the hourly doc small.
 function compactReading(r: Reading): Record<string, unknown> {
-  return {
+  const out: Record<string, unknown> = {
     n: r.n,
     pm1: r.pm1_cf1, pm25: r.pm25_cf1, pm10: r.pm10_cf1,
     pm1a: r.pm1_atm, pm25a: r.pm25_atm, pm10a: r.pm10_atm,
     c: r.counts, mn: r.pm25_cf1_min, mx: r.pm25_cf1_max,
   };
+  if (r.temp_c !== null) out.t = r.temp_c;
+  if (r.rh !== null) out.h = r.rh;
+  return out;
 }
 
 export async function handleIngest(db: Firestore, req: IngestRequest, nowMs = Date.now(), deps: IngestDeps = {}): Promise<IngestResponse> {
@@ -215,7 +219,11 @@ export async function handleIngest(db: Firestore, req: IngestRequest, nowMs = Da
         update.uploads = FieldValue.increment(1);
         update.lastSeen = Timestamp.fromMillis(nowMs);
         if (latest) update.latest = { ts: latest.ts, ...compactReading(latest) };
-        update.health = { fw: up.fw, uptime_s: up.uptime_s, rssi: up.rssi, errors: up.errors ?? {}, skew_s: skew };
+        update.health = {
+          fw: up.fw, uptime_s: up.uptime_s, rssi: up.rssi, errors: up.errors ?? {}, skew_s: skew,
+          // The newest reading's temperature/humidity (null when not measured) and the dust sensor model.
+          temp_c: latest?.temp_c ?? null, rh: latest?.rh ?? null, pms_model: up.pms_model ?? null,
+        };
       }
       if (h !== currentHour && !Object.keys(fresh).length) return; // nothing new for an old bucket
       tx.set(snap.ref, update, { merge: true });
@@ -232,6 +240,7 @@ export async function handleIngest(db: Firestore, req: IngestRequest, nowMs = Da
       devUpdate.fw = up.fw;
       devUpdate.rssi = up.rssi;
       devUpdate.clockSkewFlag = Math.abs(skew) > INGEST.skewFlagS;
+      if (up.pms_model) devUpdate.pmsModel = up.pms_model;
     }
     if (up.setup) {
       tx.set(db.doc(`private_locations/${id}`), {

@@ -3,6 +3,7 @@
 #ifdef DEV_FAKE_PMS
 #include <Arduino.h>
 
+#include "config.h"
 #include "fake_pms.h"
 #include "pms5003.h"
 #include "pms_link.h"
@@ -10,8 +11,15 @@
 PmsLink* devPmsLink();
 
 namespace {
+core::FakePmsOptions fakeOptions() {
+  core::FakePmsOptions o;
+  o.model = PMS_MODEL_T ? core::PmsModel::kPms5003T : core::PmsModel::kPms5003;
+  return o;
+}
+
 class FakePmsLink : public PmsLink {
  public:
+  FakePmsLink() : fake_(fakeOptions()) {}
   void begin() override {}
   int available() override { return static_cast<int>(n_ - pos_); }
   int read() override { return pos_ < n_ ? buf_[pos_++] : -1; }

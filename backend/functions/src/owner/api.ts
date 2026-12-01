@@ -205,7 +205,19 @@ export async function handleOwner(db: Firestore, cfg: OwnerConfig, req: OwnerReq
     const [loc, pub, ...hours] = await db.getAll(db.doc(`private_locations/${d}`), db.doc(`public_sensors/${d}`),
       ...keys.map((k) => db.doc(`readings_hourly/${d}_${k}`)));
     const cur = hours[0];
-    const health = (cur.exists ? cur.get("health") : null) as { fw?: string; uptime_s?: number; rssi?: number; errors?: Record<string, number> } | null;
+    const health = (cur.exists ? cur.get("health") : null) as {
+      fw?: string; uptime_s?: number; rssi?: number; errors?: Record<string, number>; pms_model?: string | null;
+    } | null;
+    // PMS5003T temperature/humidity: the newest reading of this or the previous hour that has them (owner page only;
+    // never public, and not used in the public correction yet).
+    let climate: { tempC: number | null; rh: number | null; ts: number } | null = null;
+    for (const h of hours.slice(0, 2)) {
+      const lt = (h.exists ? h.get("latest") : null) as { ts?: number; t?: number; h?: number } | null;
+      if (lt && typeof lt.ts === "number" && (typeof lt.t === "number" || typeof lt.h === "number")) {
+        climate = { tempC: typeof lt.t === "number" ? lt.t : null, rh: typeof lt.h === "number" ? lt.h : null, ts: lt.ts };
+        break;
+      }
+    }
     const lastSeen = (cur.exists ? cur.get("lastSeen") : s.dev.get("lastSeen")) as Timestamp | undefined;
     const uploads = hours.reduce((a, h) => a + Number(h.exists ? h.get("uploads") ?? 0 : 0), 0);
     const minutesSoFar = new Date(nowMs).getUTCMinutes();
@@ -228,7 +240,9 @@ export async function handleOwner(db: Firestore, cfg: OwnerConfig, req: OwnerReq
           fw: health.fw ?? null, rssi: health.rssi ?? null,
           lastRestart: typeof health.uptime_s === "number" && lastSeen ? Math.floor(lastSeen.toMillis() / 1000) - health.uptime_s : null,
           sensorOk: health.errors?.sensor_ok === undefined ? null : health.errors.sensor_ok === 1,
+          pmsModel: health.pms_model ?? null,
         } : null,
+        climate,
         uploadSuccess: Math.min(1, uploads / expected),
         chart: ((pub.exists ? pub.get("hourly") : []) as { h: string; pm: number | null }[]).slice(0, OWNER.chartHours).map((p) => [p.h, p.pm]),
         notices: thisBrowser,

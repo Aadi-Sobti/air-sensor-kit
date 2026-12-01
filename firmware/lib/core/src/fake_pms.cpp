@@ -47,6 +47,17 @@ size_t FakePms::nextBurst(uint8_t* out) {
   f.counts[3] = static_cast<uint16_t>(c03 / 80);
   f.counts[4] = static_cast<uint16_t>(c03 / 400);
   f.counts[5] = static_cast<uint16_t>(c03 / 1500);
+  if (o_.model == PmsModel::kPms5003T) {
+    // Small noise around the base values. Only the T model draws these extra random numbers,
+    // so plain-model streams stay identical to before.
+    int t = o_.baseTemp10 + static_cast<int>(rand() % 7) - 3;   // +-0.3 C
+    int h = o_.baseRh10 + static_cast<int>(rand() % 21) - 10;   // +-1.0 %
+    if (h < 0) h = 0;
+    if (h > 999) h = 999;
+    f.counts[4] = static_cast<uint16_t>(static_cast<int16_t>(t));  // two's complement for negatives
+    f.counts[5] = static_cast<uint16_t>(h);
+    f.version = 0x80;  // made-up version byte; real PMS5003T value to be read from a capture
+  }
   last_ = f;
   encodePmsFrame(f, out + n);
   lastCorrupt_ = o_.badChecksumEvery && rand() % o_.badChecksumEvery == 0;

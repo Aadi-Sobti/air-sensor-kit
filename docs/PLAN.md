@@ -25,7 +25,11 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] Borrow an Android phone for the M6 phone-setup check (10 min), whenever convenient.
 - [ ] Final project/nonprofit name (decisions.md #1). "ProseFire" is a placeholder; needed before M9 labels.
 - [ ] Review provisional decisions #3, #4, #5, #6 in docs/decisions.md (and docs/COSTS.md).
-- [ ] 👤 Pick the v1 humidity part (decision 2026-11-30; comparison from the agent). It changes cost per kit and wiring.
+- [ ] 👤 Order 1–2 PMS5003T for the bench test (decision 2026-12-01; replaces the SHT41 plan). While ordering, read the
+      PMS5003 and PMS5003T prices off one seller's page: the agent couldn't open any supplier page (`docs/COSTS.md`).
+- [ ] 👤 Until the bench board has a PMS5003T, flash it with `pio run -d firmware -e dev-pms5003 -t upload --upload-port <port>` and don’t
+      OTA it the 0.8.0 release (built for the T model): a plain PMS5003 would send wrong temperature/humidity.
+- [x] ~~Pick the v1 humidity part~~: decided 2026-12-01 (PMS5003T).
 - [ ] 👤 ProseFire Alerts (2026-12-01): deploy the `alerts`/`madavi` functions to dev, register the iOS/Android/web apps
       in the Firebase console, upload the APNs key, fill `app/firebase.env.json`, then test a real push (steps in
       `app/README.md`). Install Xcode + the Android toolchain to build the phone apps.
@@ -424,6 +428,19 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - **Done when:** 👤 at least 3 people who've never seen the kit build and set it up alone, without scanning the
       wrong QR code, and can find their sensor afterward on `/my`; the top issues are fixed.
 
+### M10b PMS5003T, new housing, alerts app (founder decisions 2026-12-01)
+- [x] PMS5003T: firmware reads temperature + humidity from the dust sensor's frame (one sensor, same wiring); backend
+      stores and shows them to owners; the public correction keeps weather-station humidity until a side-by-side test.
+      Frame facts from Plantower's PMS5003T spec V1.1 appendix A (data 11 = temp/10, data 12 = RH/10, 4 count bins,
+      same 32-byte frame + checksum + body + connector; cited in `pms5003.h`). fw 0.8.0, model = build setting
+      (decisions 2026-12-01, Agent row). Evidence 2026-12-01: native 101/101, release/dev/dev-fake/dev-pms5003 build,
+      release guard OK, backend 114 passing, web 34 + build, tools 55. **Unverified on hardware** (no PMS5003T yet;
+      negative-temperature signedness is from a secondary source): 👤 bench test below.
+- [ ] New outdoor housing (PurpleAir-style curved top, open bottom, tool-free, strength-checked) in `hardware/enclosure/`.
+- [ ] ProseFire Alerts app (`app/`, Flutter: iOS, Android, web): our server + Madavi; push alerts from our server.
+- [ ] 👤 Firebase console: register the iOS/Android/web apps for Cloud Messaging; Apple Developer account + APNs key.
+- [ ] 👤 Print the new housing and do the physical checks (fit, drop, strap pull, rain); bench test a PMS5003T.
+
 ### M11 Launch readiness (all 👤)
 - [ ] Prod project + budget alerts · privacy policy · production OTA signing key created and backed up offline ·
       deploy approval · label printer · kit cost sheet.
@@ -435,6 +452,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 
 ## Session log
 <!-- YYYY-MM-DD · what changed · evidence (command/result/log file) · next -->
+- 2026-12-01 · PMS5003T (fw 0.8.0): temperature/humidity from data 11/12 (Plantower spec V1.1), averaged per upload, `temp_c`/`rh`/`pms_model` + 4 count bins in the upload; backend validates + stores (`t`/`h`, health) and `/my` shows °F/°C + humidity (EN/ES); EPA correction unchanged; `dev-pms5003` env for plain sensors; device_sim `--pms-model` · native 101, backend 114, web 34, tools 55, release 545,739 B (+1,612) / RAM +76 B, guard OK · price unverified (supplier pages blocked) · next: founder orders PMS5003T, bench test (hardware-test skill).
 - 2026-12-01 · ProseFire Alerts: Flutter app in `app/` (iOS/Android/web; ProseFire codes + Madavi chip IDs, EPA-category or custom levels, in-app alerts, EN/ES, safety line everywhere) + server `POST/DELETE /api/v1/alerts` (FCM, evaluated in `publish` with hysteresis/re-alert interval/no stale), `GET /api/v1/madavi/<chipId>` cached proxy, CORS on public reads, CI `app` job · backend 135 passing (was 110), app analyze clean + 21 tests, `flutter build web` OK; iOS/Android not built (no Xcode/Android toolchain), push unverified · next: founder deploys to dev + push setup steps in `app/README.md`.
 - 2026-11-24 · Soak ended early (founder): ~58.7 h on 0.7.5, 1,376 uploads with no gaps, heap 36.1–36.6 KB, 0 sensor errors, 1 unexplained reboot then 46.4 h up · FUTURE: Fire Watch data sources (#14) + Home Beacon option · next: founder M10 approvals + user tests.
 - 2026-11-24 · fw 0.7.6: reset reason (+ crash cause/address) in upload health; test caught that the backend rejects digits in error keys (`reset_epc1` → `reset_addr`) · native 92, backend 102, release 544,127 B, guard OK · next: OTA to the bench board when it's plugged in, read `reset_reason` from dev.
