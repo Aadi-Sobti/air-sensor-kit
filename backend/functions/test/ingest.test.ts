@@ -22,7 +22,7 @@ function reading(ts: number, pm25 = 9) {
   };
 }
 
-function upload(extra: Record<string, unknown> = {}, readings = [reading(NOW_S - 10)]) {
+function upload(extra: Record<string, unknown> = {}, readings: unknown[] = [reading(NOW_S - 10)]) {
   return { fw: "0.3.0", uptime_s: 1234, rssi: -61, readings, errors: { csum_err: 0 }, ...extra };
 }
 
@@ -160,6 +160,59 @@ describe("ingest (emulator)", () => {
     assert.equal(r.status, 200);
     const h = (await db.doc(`readings_hourly/${d.id}_${hourKey(NOW_S)}`).get()).data()!.health;
     assert.deepEqual(h.errors, errors);
+  });
+
+  it("PMS5003T (fw 0.8.0+): stores temperature/humidity with the reading, the hour's health and the device model", async () => {
+    const d = await enrolled();
+    const t = { ...reading(NOW_S - 5), counts: [1500, 450, 80, 10], temp_c: -3.5, rh: 81.2 };
+    const r = await handleIngest(db, req(d.id, d.secret, upload({ pms_model: "pms5003t", fw: "0.8.0" }, [t])), NOW);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const hour = await db.doc(`readings_hourly/${d.id}_${hourKey(NOW_S)}`).get();
+    const stored = hour.get(`r.${NOW_S - 5}`);
+    assert.equal(stored.t, -3.5);
+    assert.equal(stored.h, 81.2);
+    assert.deepEqual(stored.c, [1500, 450, 80, 10]);
+    assert.equal(hour.get("latest").t, -3.5);
+    const h = hour.get("health");
+    assert.equal(h.temp_c, -3.5);
+    assert.equal(h.rh, 81.2);
+    assert.equal(h.pms_model, "pms5003t");
+    // The device doc gets the model with the rest of its registry fields (enrollment / first upload of an hour).
+    const fresh = await newDevice();
+    const e = await handleIngest(db, req(fresh.id, fresh.secret, upload({ pms_model: "pms5003t" }, [t]), { enroll: true }), NOW);
+    assert.equal(e.status, 200);
+    assert.equal((await db.doc(`devices/${fresh.id}`).get()).get("pmsModel"), "pms5003t");
+    // null = not measured: accepted, nothing stored for t/h
+    const none = { ...reading(NOW_S - 4), counts: [1, 2, 3, 4], temp_c: null, rh: null };
+    assert.equal((await handleIngest(db, req(d.id, d.secret, upload({ pms_model: "pms5003t" }, [none])), NOW)).status, 200);
+    const s2 = (await db.doc(`readings_hourly/${d.id}_${hourKey(NOW_S)}`).get()).get(`r.${NOW_S - 4}`);
+    assert.equal("t" in s2 || "h" in s2, false);
+  });
+
+  it("PMS5003T: the public correction still uses weather-station humidity, not the sensor's", async () => {
+    // Decision 2026-11-30 "record first, switch later": ingest must not touch rhSource or anything public.
+    const d = await enrolled();
+    const t = { ...reading(NOW_S - 5), counts: [1500, 450, 80, 10], temp_c: 20, rh: 95 };
+    assert.equal((await handleIngest(db, req(d.id, d.secret, upload({ pms_model: "pms5003t" }, [t])), NOW)).status, 200);
+    const dev = (await db.doc(`devices/${d.id}`).get()).data() ?? {};
+    assert.equal("rhSource" in dev || "rh" in dev, false);
+    assert.equal((await db.doc(`public_sensors/${d.id}`).get()).exists, false);
+  });
+
+  it("rejects out-of-range temperature/humidity, an unknown model and wrong count lengths", async () => {
+    const d = await enrolled();
+    const bad = async (extra: Record<string, unknown>, top: Record<string, unknown> = {}) =>
+      (await handleIngest(db, req(d.id, d.secret, upload(top, [{ ...reading(NOW_S - 7), ...extra }])), NOW)).body.error;
+    assert.equal(await bad({ temp_c: -40.1 }), "bad_temp_c");
+    assert.equal(await bad({ temp_c: 85.1 }), "bad_temp_c");
+    assert.equal(await bad({ temp_c: "20" }), "bad_temp_c");
+    assert.equal(await bad({ rh: -0.1 }), "bad_rh");
+    assert.equal(await bad({ rh: 100.1 }), "bad_rh");
+    assert.equal(await bad({}, { pms_model: "sds011" }), "bad_pms_model");
+    assert.equal(await bad({ counts: [1, 2, 3, 4, 5] }), "bad_counts");
+    // edges are fine
+    const ok = await handleIngest(db, req(d.id, d.secret, upload({}, [{ ...reading(NOW_S - 8), temp_c: -40, rh: 100 }])), NOW);
+    assert.equal(ok.status, 200);
   });
 
   it("puts readings from an earlier hour into that hour's bucket", async () => {

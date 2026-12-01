@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { catForPm } from "./aqiColor";
 import { series } from "./chart";
 import { ImprovClient, Transport } from "./improvClient";
-import { takeOwnerCodeFromUrl, upsertSensor, wifiLevel } from "./ownerApi";
+import { formatClimate, takeOwnerCodeFromUrl, upsertSensor, wifiLevel } from "./ownerApi";
 
 describe("owner page helpers", () => {
   it("takes the owner code from the QR fragment and removes it from the address bar", () => {
@@ -23,6 +23,15 @@ describe("owner page helpers", () => {
     expect(wifiLevel(-70)).toBe("ok");
     expect(wifiLevel(-80)).toBe("weak");
     expect(wifiLevel(null)).toBeNull();
+  });
+  it("temperature in °F and °C and humidity, with each language's decimal mark", () => {
+    expect(formatClimate("en", 21.5, 45.2)).toEqual({ f: "71", c: "21.5", rh: "45" });
+    expect(formatClimate("es", 21.5, 45.2)).toEqual({ f: "71", c: "21,5", rh: "45" });
+    expect(formatClimate("en", -10, 88.6)).toEqual({ f: "14", c: "-10.0", rh: "89" });
+    expect(formatClimate("en", -0.04, null)).toEqual({ f: "32", c: "0.0" }); // never "-0.0"
+    expect(formatClimate("en", null, 50)).toEqual({ rh: "50" });
+    expect(formatClimate("en", null, null)).toBeNull(); // plain PMS5003: nothing shown
+    expect(formatClimate("en", undefined, undefined)).toBeNull();
   });
   it("chart colors use the same AQI breakpoints as the backend", () => {
     expect(catForPm(9.0)).toBe("good");

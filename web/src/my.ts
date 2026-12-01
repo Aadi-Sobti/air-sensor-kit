@@ -4,7 +4,7 @@ import "./style.css";
 
 import { renderChart, HourPoint } from "./chart";
 import { applyI18n, Key, t } from "./i18n";
-import { api, loadSensors, saveSensors, StoredSensor, takeOwnerCodeFromUrl, upsertSensor, wifiLevel } from "./ownerApi";
+import { api, formatClimate, loadSensors, saveSensors, StoredSensor, takeOwnerCodeFromUrl, upsertSensor, wifiLevel } from "./ownerApi";
 import { currentSubscription, endpointHash, pushState, registerSw, setupInstallHint, subscribePush } from "./pwa";
 import { CAT_COLORS, loadSnapshot, relTime, Snapshot, textOn } from "./snapshot";
 
@@ -89,6 +89,17 @@ async function renderCard(s: StoredSensor): Promise<HTMLElement> {
     a.style.color = textOn(pub.cat);
   }
   q<HTMLElement>(tpl, ".s-fault").hidden = !(b.health && b.health.sensorOk === false);
+
+  // Temperature + humidity (PMS5003T kits; nothing shows for a plain PMS5003). Owner page only, never on the map.
+  const cl = b.climate as { tempC?: number | null; rh?: number | null } | null | undefined;
+  const ct = formatClimate(lang, cl?.tempC, cl?.rh);
+  if (ct) {
+    const parts: string[] = [];
+    if (ct.f && ct.c) parts.push(t(lang, "my.temp", { f: ct.f, c: ct.c }));
+    if (ct.rh) parts.push(t(lang, "my.humidity", { rh: ct.rh }));
+    setText(".s-climate-values", parts.join(" · "));
+    q<HTMLElement>(tpl, ".s-climate").hidden = false;
+  }
 
   // Chart (24 h / 7 d)
   const chartEl = q<HTMLElement>(tpl, ".s-chart");

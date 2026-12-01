@@ -16,6 +16,7 @@ struct UploadReading {
 
 struct UploadInfo {
   std::string fw;
+  std::string pmsModel;  // "pms5003" / "pms5003t"; omitted when empty
   uint32_t uptimeS = 0;
   int rssi = 0;
   std::vector<std::pair<std::string, uint32_t>> errors;  // keys: [a-z_]{1,24}
