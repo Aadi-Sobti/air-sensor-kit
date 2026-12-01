@@ -433,7 +433,11 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       (decisions 2026-12-01, Agent row). Evidence 2026-12-01: native 101/101, release/dev/dev-fake/dev-pms5003 build,
       release guard OK, backend 114 passing, web 34 + build, tools 55. **Unverified on hardware** (no PMS5003T yet;
       negative-temperature signedness is from a secondary source): 👤 bench test below.
-- [ ] New outdoor housing (PurpleAir-style curved top, open bottom, tool-free, strength-checked) in `hardware/enclosure/`.
+- [x] New outdoor housing in `hardware/enclosure/` (2026-12-01): 2 printed parts (cover with bell-shaped roof and 7 mm drip
+      edge, open bottom, keyholes + strap slots; base holding the PMS5003T inlet-down, WiFi board on rails, adapter bin,
+      cable post), 4 tool-free steps, twist-lock with click arms, keyed one way. `make_enclosure.py` → fit checks OK
+      (27); `check_strength.py` (ASA, cited data sheets, layer + 60 °C derating) → 54 PASS, 1 WARN (2 m side-on drop on
+      the drip edge: crack-free estimate 0.86 m; only a physical drop test decides), 0 FAIL. Not printed yet.
 - [ ] ProseFire Alerts app (`app/`, Flutter: iOS, Android, web): our server + Madavi; push alerts from our server.
 - [ ] 👤 Firebase console: register the iOS/Android/web apps for Cloud Messaging; Apple Developer account + APNs key.
 - [ ] 👤 Print the new housing and do the physical checks (fit, drop, strap pull, rain); bench test a PMS5003T.
