@@ -1,4 +1,5 @@
-// Sensor.Community forwarding (M8). Feature flag OFF until the founder confirms with Sensor.Community.
+// Forwarding to Sensor.Community (M8, flag OFF until the founder confirms with them) and to Madavi, Sensor.Community's
+// graph server (founder decision 2026-11-30: test sensor first, MADAVI_FORWARD in index.ts).
 // Facts verified 2026-11-21:
 //  - Push API (https://github.com/opendata-stuttgart/meta/wiki/EN-APIs): POST
 //    https://api.sensor.community/v1/push-sensor-data/ with headers X-Sensor: esp8266-<chipid>, X-Pin, Content-Type
@@ -9,13 +10,41 @@
 //    atmospheric environment) and sends them as P0/P2/P1. We send the same ATM fields.
 // Privacy: no location is sent here (Sensor.Community gets a location only at registration; use the public cell).
 // Readings older than MAX_AGE are not sent, because Sensor.Community stamps the arrival time.
+// Madavi facts verified 2026-11-30 (airrohr master e43cf8f, GPL-3, read for facts only, no code copied):
+//  - ext_def.h L56-63: host api-rrd.madavi.de, path /data.php (HTTPS works on that host; we never use plain HTTP).
+//  - airrohr-firmware.ino L5784-5792: the Madavi call passes pin 0, so no X-PIN header; X-Sensor esp8266-<chipid>.
+//  - L3130-3148, L3722-3724: Madavi gets ONE body with sensor-prefixed value types (PMS_P0/PMS_P1/PMS_P2), while
+//    Sensor.Community gets the prefix stripped. Madavi files data under whatever X-Sensor arrives (no sign-up;
+//    madavi-api data.php, 2018). Graphs: https://api-rrd.madavi.de/grafana/d/GUaL5aZMz/pm-sensors?var-chipID=<id>
+//  - airrohr also sends its MAC (X-MAC-ID), WiFi signal and timing fields; we send none of them (not needed).
+// Madavi publishes no terms, data license or retention policy (checked 2026-11-30): data sent there is public by
+// chip ID and can't be deleted by us. That is why it is opt-in per device until the founder turns it on for all.
 import { logEvent, logWarn } from "./lib/redact";
 import { Reading } from "./lib/payload";
 
 export const SC_URL = "https://api.sensor.community/v1/push-sensor-data/";
 export const SC = { pin: "1", maxAgeS: 5 * 60, timeoutMs: 15000, enqueueTimeoutMs: 2000 };
 
-export interface ScTask { deviceId: string; fw: string; pm1: number; pm25: number; pm10: number; ts: number }
+export const MADAVI_URL = "https://api-rrd.madavi.de/data.php";
+// Short timeout: Madavi is a volunteer server with no service guarantee, and a hung POST bills worker time and
+// holds the task (and any Sensor.Community send in it) until it gives up.
+export const MADAVI = { timeoutMs: 5000 };
+
+/** Where a queued reading goes. A task queued before Madavi existed has no `dests` and means Sensor.Community only. */
+export type Dest = "sc" | "madavi";
+export interface ScTask { deviceId: string; fw: string; pm1: number; pm25: number; pm10: number; ts: number; dests?: Dest[] }
+
+/**
+ * MADAVI_FORWARD setting: "" = off, "all" = every OUTDOOR sensor, otherwise a comma-separated list of device IDs
+ * (test sensors; sent even when marked inside, because the founder listed them on purpose). Junk entries are ignored.
+ */
+export interface MadaviSetting { all: boolean; devices: Set<string> }
+export function parseMadaviSetting(raw: string | undefined): MadaviSetting {
+  const v = (raw ?? "").trim();
+  if (v === "all") return { all: true, devices: new Set() };
+  const ids = v.split(",").map((x) => x.trim()).filter((x) => /^esp8266-\d{1,10}$/.test(x));
+  return { all: false, devices: new Set(ids) };
+}
 
 /** The newest reading if it's fresh enough to be stamped "now" by Sensor.Community; else null. */
 export function taskFor(deviceId: string, fw: string, readings: Reading[], nowS: number): ScTask | null {
@@ -40,9 +69,26 @@ export function scRequest(t: ScTask): { url: string; headers: Record<string, str
   };
 }
 
-export type HttpPost = (url: string, headers: Record<string, string>, body: string) => Promise<{ status: number }>;
-export const httpPost: HttpPost = async (url, headers, body) => {
-  const r = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(SC.timeoutMs) });
+/** Madavi: same envelope as Sensor.Community, but one body with airrohr's prefixed PMS names and no X-Pin. */
+export function madaviRequest(t: ScTask): { url: string; headers: Record<string, string>; body: string } {
+  return {
+    url: MADAVI_URL,
+    headers: { "Content-Type": "application/json", "X-Sensor": t.deviceId, "User-Agent": `ProseFire/${t.fw}` },
+    body: JSON.stringify({
+      software_version: `ProseFire-${t.fw}`,
+      sensordatavalues: [
+        { value_type: "PMS_P0", value: t.pm1.toFixed(2) },
+        { value_type: "PMS_P1", value: t.pm10.toFixed(2) },
+        { value_type: "PMS_P2", value: t.pm25.toFixed(2) },
+      ],
+    }),
+  };
+}
+
+export type HttpPost = (url: string, headers: Record<string, string>, body: string, timeoutMs?: number) => Promise<{ status: number }>;
+export const httpPost: HttpPost = async (url, headers, body, timeoutMs = SC.timeoutMs) => {
+  // redirect "manual": never follow a redirect (it could point to plain HTTP); a 3xx counts as not accepted.
+  const r = await fetch(url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
   return { status: r.status };
 };
 
@@ -79,4 +125,40 @@ export async function forwardOne(t: ScTask, post: HttpPost = httpPost, nowS = Ma
   if (status === 429 || status >= 500) throw new RetryableError(`status ${status}`);
   logWarn("sc_forward_rejected", { device: t.deviceId, status }); // e.g. not registered there: don't retry
   return "rejected";
+}
+
+/**
+ * Madavi is best effort: one try, never retried (a retry could duplicate a point that already arrived, and a missing
+ * point is just a small gap in a graph). Never throws.
+ */
+export async function forwardMadavi(t: ScTask, post: HttpPost = httpPost, nowS = Math.floor(Date.now() / 1000)): Promise<"sent" | "stale" | "rejected" | "lost"> {
+  if (nowS - t.ts > SC.maxAgeS) return "stale";
+  const req = madaviRequest(t);
+  try {
+    const { status } = await post(req.url, req.headers, req.body, MADAVI.timeoutMs);
+    if (status >= 200 && status < 300) {
+      logEvent("madavi_forward_ok", { device: t.deviceId, status });
+      return "sent";
+    }
+    logWarn("madavi_forward_rejected", { device: t.deviceId, status });
+    return "rejected";
+  } catch (e) {
+    logWarn("madavi_forward_lost", { device: t.deviceId, error: String((e as Error)?.message ?? e).slice(0, 80) });
+    return "lost";
+  }
+}
+
+/**
+ * Task handler: sends one reading to each destination in `t.dests` at the same time. Only Sensor.Community can make
+ * the queue retry (RetryableError); Madavi is sent on the first attempt only (`retryCount` 0), so a Sensor.Community
+ * retry never sends Madavi the same reading twice.
+ */
+export async function forwardTask(t: ScTask, retryCount = 0, post: HttpPost = httpPost, nowS = Math.floor(Date.now() / 1000)): Promise<void> {
+  const dests = t.dests ?? ["sc"];
+  const jobs: Promise<unknown>[] = [];
+  if (dests.includes("madavi") && retryCount === 0) jobs.push(forwardMadavi(t, post, nowS));
+  if (dests.includes("sc")) jobs.push(forwardOne(t, post, nowS));
+  const results = await Promise.allSettled(jobs); // let Madavi finish even if Sensor.Community asks for a retry
+  const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (failed) throw failed.reason;
 }

@@ -9,7 +9,7 @@
 //   private_locations/{id}       address + ZIP from setup (never public, never logged)
 import { FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 
-import { SC, ScTask, taskFor, withTimeout } from "./forward";
+import { Dest, MadaviSetting, SC, ScTask, taskFor, withTimeout } from "./forward";
 import { sha256Hex, verify } from "./lib/hmac";
 import { LIMITS, parseUpload, Reading } from "./lib/payload";
 import { logEvent, logWarn } from "./lib/redact";
@@ -38,13 +38,19 @@ interface DeviceEntry {
   secret: string | null;
   fetchedAt: number;
   scRegistered?: boolean; // registered at Sensor.Community (founder/registration process); needed for forwarding
-  indoor?: boolean; // indoor sensors are never forwarded (founder decision 2026-11-22)
+  // true = inside, false = outside, undefined = not chosen yet (computer setup before the claim page). Forwarding to
+  // Sensor.Community, and Madavi "all", need a known outdoor placement (decisions 2026-11-22 and 2026-11-30).
+  indoor?: boolean;
 }
 
-/** Optional side effects of an accepted upload. Forwarding is OFF unless `scEnabled` (feature flag) is true. */
+/**
+ * Optional side effects of an accepted upload. Forwarding is OFF unless `scEnabled` (Sensor.Community feature flag) is
+ * true or `madavi` lists this sensor (or is "all").
+ */
 export interface IngestDeps {
   scEnabled?: boolean;
-  enqueueSc?: (task: ScTask) => Promise<void>;
+  madavi?: MadaviSetting;
+  enqueueForward?: (task: ScTask) => Promise<void>;
 }
 const registryCache = new Map<string, DeviceEntry>();
 export function clearRegistryCache(): void {
@@ -77,7 +83,7 @@ async function loadDevice(db: Firestore, id: string, nowMs: number, fresh: boole
     secret: sec.exists ? String(sec.get("secret")) : null,
     fetchedAt: nowMs,
     scRegistered: dev.get("scRegistered") === true,
-    indoor: dev.get("indoor") === true,
+    indoor: typeof dev.get("indoor") === "boolean" ? (dev.get("indoor") as boolean) : undefined,
   };
   registryCache.set(id, entry);
   return entry;
@@ -250,15 +256,27 @@ export async function handleIngest(db: Firestore, req: IngestRequest, nowMs = Da
     return { status: 429, body: { ok: false, error: "rate_limited", retry_after_s: 600 } };
   }
   if (enrolling) {
-    registryCache.set(id, { status: "active", secret: enrollSecret, fetchedAt: nowMs, scRegistered: dev.scRegistered });
+    registryCache.set(id, {
+      status: "active", secret: enrollSecret, fetchedAt: nowMs, scRegistered: dev.scRegistered,
+      indoor: up.setup ? up.setup.indoor : dev.indoor, // this upload's setup choice, not the value from before it
+    });
+  } else if (up.setup) {
+    dev.indoor = up.setup.indoor; // `dev` is the cached entry: keep it in step with what was just stored
   }
-  // Sensor.Community forwarding (M8): feature flag + per-device registration; queued, never inline.
-  const indoorNow = up.setup ? up.setup.indoor : dev.indoor; // setup info in this upload wins
-  if (deps.scEnabled && deps.enqueueSc && dev.scRegistered && !indoorNow && accepted > 0) {
+  // Forwarding, queued, never inline. Sensor.Community (M8): feature flag + per-device registration, outdoor only.
+  // Madavi: sensors listed in MADAVI_FORWARD (the founder's own test sensors, even if inside), or with "all" every
+  // sensor whose owner chose Outside. "Not chosen yet" counts as inside. The cache can lag a change made on /my or
+  // the claim page by up to 5 min (registryCacheMs); setup info in this upload always wins.
+  const outdoorKnown = (up.setup ? up.setup.indoor : dev.indoor) === false;
+  const dests: Dest[] = [];
+  if (deps.scEnabled && dev.scRegistered && outdoorKnown) dests.push("sc");
+  if (deps.madavi && (deps.madavi.devices.has(id) || (deps.madavi.all && outdoorKnown))) dests.push("madavi");
+  if (dests.length && deps.enqueueForward && accepted > 0) {
     const task = taskFor(id, up.fw, up.readings, nowS);
     if (task) {
+      task.dests = dests;
       try {
-        await withTimeout(deps.enqueueSc(task), SC.enqueueTimeoutMs); // never hold the device's upload
+        await withTimeout(deps.enqueueForward(task), SC.enqueueTimeoutMs); // never hold the device's upload
       } catch (e) {
         logWarn("sc_enqueue_failed", { device: id, error: String((e as Error)?.message ?? e).slice(0, 80) }); // upload still OK
       }
