@@ -1,10 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_state.dart';
 import 'levels.dart';
 import 'models.dart';
 import 'strings.dart';
 import 'widgets.dart';
+
+/// Closes the screen that [context] belongs to, even when something (like an in-app alert dialog) opened on top of
+/// it meanwhile. A plain Navigator.pop() would close that dialog instead, and the alert would be lost.
+void closeScreen(BuildContext context) {
+  final route = ModalRoute.of(context);
+  final nav = Navigator.of(context);
+  if (route == null || route.isCurrent) {
+    nav.pop();
+  } else if (route.isActive) {
+    nav.removeRoute(route);
+  }
+}
 
 /// Home: the sensors you watch, with the safety line, push status and any "above your level" alerts.
 class HomeScreen extends StatefulWidget {
@@ -18,16 +33,22 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _showing = false;
+  Timer? _tick;
 
   @override
   void initState() {
     super.initState();
     widget.c.addListener(_onChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onChange());
+    // Keeps "last reading 3 min ago" current between the 5-minute refreshes.
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    _tick?.cancel();
     widget.c.removeListener(_onChange);
     super.dispose();
   }
@@ -102,7 +123,8 @@ class _HomeScreenState extends State<HomeScreen> {
       body: RefreshIndicator(
         onRefresh: c.refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: pagePadding(context, base: 12, top: 12, bottom: 96),
           children: [
             SafetyBanner(lang: lang),
             const SizedBox(height: 12),
@@ -129,7 +151,13 @@ class _HomeScreenState extends State<HomeScreen> {
             if (anyPf) Text(tr(lang, pushKey), style: Theme.of(context).textTheme.bodyMedium),
             if (anyMadavi) Text(tr(lang, 'delivery.madavi'), style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 4),
-            Text(tr(lang, 'home.refreshNote'), style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              [
+                tr(lang, 'home.refreshNote'),
+                if (c.lastRefresh != null) tr(lang, 'home.updatedAt', {'time': hhmm(c.lastRefresh!)}),
+              ].join(' '),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       ),
@@ -150,6 +178,13 @@ class _SensorCard extends StatelessWidget {
     final raw = s.source == Source.madavi;
     final isAboveNow = v.fresh && isAbove(v.pm!, s.level.above);
     return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: isAboveNow
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFFB00020), width: 2),
+            )
+          : null,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SensorScreen(c: c, sensorKey: s.key))),
         child: Padding(
@@ -159,14 +194,17 @@ class _SensorCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.label, style: Theme.of(context).textTheme.titleMedium),
+                Row(children: [
+                  Expanded(child: Text(s.label, style: Theme.of(context).textTheme.titleMedium)),
+                  const Icon(Icons.chevron_right, size: 20, color: Colors.black38),
+                ]),
                 if (s.label != s.id) Text(s.id, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 4),
                 SourceBadge(lang: lang, source: s.source),
                 const SizedBox(height: 4),
                 if (v.fresh) Text(tr(lang, raw ? 'reading.pmRaw' : 'reading.pm', {'value': v.pm!.toStringAsFixed(1)})),
                 if (v.fresh && !raw && v.cat != null) Text(tr(lang, 'aqi.${v.cat}')),
-                Text(statusText(lang, v, now), style: Theme.of(context).textTheme.bodySmall),
+                StatusLine(lang: lang, view: v, now: now),
                 Text(tr(lang, 'level.current', {'level': levelText(lang, s.level)}), style: Theme.of(context).textTheme.bodySmall),
                 if (isAboveNow)
                   Text(tr(lang, 'reading.aboveLevel'),
@@ -205,7 +243,7 @@ class _AddSensorScreenState extends State<AddSensorScreen> {
   }
 
   Future<void> _add() async {
-    if (_level == null) return;
+    if (_level == null || _busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -213,7 +251,7 @@ class _AddSensorScreenState extends State<AddSensorScreen> {
     final err = await widget.c.addSensor(_source, _id.text, name: _name.text, level: _level!);
     if (!mounted) return;
     if (err == null) {
-      Navigator.of(context).pop();
+      closeScreen(context);
     } else {
       setState(() {
         _busy = false;
@@ -228,7 +266,7 @@ class _AddSensorScreenState extends State<AddSensorScreen> {
     final madavi = _source == Source.madavi;
     return Scaffold(
       appBar: AppBar(title: Text(tr(lang, 'add.title'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: pagePadding(context), children: [
         SafetyBanner(lang: lang),
         const SizedBox(height: 16),
         SegmentedButton<Source>(
@@ -247,8 +285,15 @@ class _AddSensorScreenState extends State<AddSensorScreen> {
           key: const Key('sensorId'),
           controller: _id,
           autocorrect: false,
+          autofocus: true,
+          enableSuggestions: false,
           textCapitalization: madavi ? TextCapitalization.none : TextCapitalization.characters,
-          decoration: InputDecoration(labelText: tr(lang, madavi ? 'add.chipLabel' : 'add.codeLabel')),
+          inputFormatters: madavi ? const [] : [_UpperCase()],
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            labelText: tr(lang, madavi ? 'add.chipLabel' : 'add.codeLabel'),
+            prefixIcon: Icon(madavi ? Icons.memory : Icons.sensors),
+          ),
         ),
         if (madavi)
           Padding(
@@ -256,13 +301,20 @@ class _AddSensorScreenState extends State<AddSensorScreen> {
             child: Text('${tr(lang, 'add.madaviNote')} ${tr(lang, 'delivery.madavi')}'),
           ),
         const SizedBox(height: 12),
-        TextField(controller: _name, maxLength: 40, decoration: InputDecoration(labelText: tr(lang, 'add.nameLabel'))),
+        TextField(
+          controller: _name,
+          maxLength: 40,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _add(),
+          decoration: InputDecoration(labelText: tr(lang, 'add.nameLabel'), prefixIcon: const Icon(Icons.label_outline)),
+        ),
         const SizedBox(height: 8),
         LevelPicker(
             key: ValueKey(_source), lang: lang, initial: _level ?? AlertLevel.defaultLevel, raw: madavi,
             onChanged: (l) => setState(() => _level = l)),
         const SizedBox(height: 12),
-        if (_error != null) Text(tr(lang, _error!), style: const TextStyle(color: Color(0xFFB00020))),
+        if (_error != null)
+          Text(tr(lang, _error!), key: const Key('addError'), style: const TextStyle(color: Color(0xFFB00020))),
         const SizedBox(height: 8),
         FilledButton(
           key: const Key('addButton'),
@@ -287,15 +339,43 @@ class SensorScreen extends StatefulWidget {
 class _SensorScreenState extends State<SensorScreen> {
   Future<List<ChartPoint>>? _chart;
   AlertLevel? _level;
+  DateTime? _chartFor; // the refresh the chart was loaded after
 
   @override
   void initState() {
     super.initState();
     final s = widget.c.byKey(widget.sensorKey);
     if (s != null) {
-      _chart = widget.c.chart(s);
+      _loadChart();
       _level = s.level;
     }
+    widget.c.addListener(_onChange);
+  }
+
+  @override
+  void dispose() {
+    widget.c.removeListener(_onChange);
+    super.dispose();
+  }
+
+  void _loadChart() {
+    final s = widget.c.byKey(widget.sensorKey);
+    if (s == null) return;
+    _chartFor = widget.c.lastRefresh;
+    _chart = widget.c.chart(s);
+  }
+
+  /// New readings arrived (auto-refresh every 5 min, or pull to refresh): load the chart again.
+  void _onChange() {
+    if (mounted && !widget.c.refreshing && widget.c.lastRefresh != _chartFor) setState(_loadChart);
+  }
+
+  Future<void> _rename(WatchedSensor s) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameDialog(lang: widget.c.lang, sensor: s),
+    );
+    if (name != null) await widget.c.update(s.key, name: name.trim());
   }
 
   Future<void> _remove(WatchedSensor s) async {
@@ -312,7 +392,7 @@ class _SensorScreenState extends State<SensorScreen> {
     );
     if (ok == true) {
       await widget.c.remove(s.key);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) closeScreen(context);
     }
   }
 
@@ -329,61 +409,75 @@ class _SensorScreenState extends State<SensorScreen> {
         final raw = s.source == Source.madavi;
         final now = DateTime.now();
         return Scaffold(
-          appBar: AppBar(title: Text(s.label)),
-          body: ListView(padding: const EdgeInsets.all(16), children: [
-            SafetyBanner(lang: lang),
-            const SizedBox(height: 16),
-            Row(children: [
-              ReadingBox(lang: lang, sensor: s, view: v, size: 90),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  SourceBadge(lang: lang, source: s.source),
-                  const SizedBox(height: 6),
-                  if (v.fresh) Text(tr(lang, raw ? 'reading.pmRaw' : 'reading.pm', {'value': v.pm!.toStringAsFixed(1)})),
-                  if (v.fresh && !raw && v.cat != null) Text(tr(lang, 'aqi.${v.cat}')),
-                  Text(statusText(lang, v, now)),
-                ]),
+          appBar: AppBar(title: Text(s.label), actions: [
+            IconButton(
+                tooltip: tr(lang, 'detail.renameTitle'), onPressed: () => _rename(s), icon: const Icon(Icons.edit_outlined)),
+          ]),
+          body: RefreshIndicator(
+            onRefresh: c.refresh,
+            child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: pagePadding(context), children: [
+              SafetyBanner(lang: lang),
+              const SizedBox(height: 16),
+              Row(children: [
+                ReadingBox(lang: lang, sensor: s, view: v, size: 90),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SourceBadge(lang: lang, source: s.source),
+                    const SizedBox(height: 6),
+                    if (v.fresh) Text(tr(lang, raw ? 'reading.pmRaw' : 'reading.pm', {'value': v.pm!.toStringAsFixed(1)})),
+                    if (v.fresh && !raw && v.cat != null) Text(tr(lang, 'aqi.${v.cat}')),
+                    StatusLine(lang: lang, view: v, now: now, small: false),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 16),
+              Text(tr(lang, raw ? 'detail.chartRaw' : 'detail.chart24'), style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              FutureBuilder<List<ChartPoint>>(
+                future: _chart,
+                builder: (context, snap) {
+                  final pts = snap.data ?? const [];
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()));
+                  }
+                  if (snap.hasError) {
+                    return Row(children: [
+                      Expanded(child: Text(tr(lang, 'detail.chartError'), style: const TextStyle(color: Color(0xFFB00020)))),
+                      TextButton(onPressed: () => setState(_loadChart), child: Text(tr(lang, 'detail.retry'))),
+                    ]);
+                  }
+                  if (pts.every((p) => p.$2 == null)) return Text(tr(lang, 'detail.noChart'));
+                  return Sparkline(points: pts, level: s.level.above, levelLabel: tr(lang, 'detail.yourLevel'));
+                },
+              ),
+              const SizedBox(height: 16),
+              LevelPicker(lang: lang, initial: s.level, raw: raw, onChanged: (l) => setState(() => _level = l)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: _level == null || _level == s.level
+                      ? null
+                      : () async {
+                          await c.update(s.key, level: _level);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(lang, 'detail.saved'))));
+                          }
+                        },
+                  child: Text(tr(lang, 'detail.save')),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(tr(lang, raw ? 'delivery.madavi' : c.pushActiveFor(s) ? 'delivery.push' : 'delivery.inApp')),
+              if (raw) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr(lang, 'add.madaviNote'))),
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: () => _remove(s),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(tr(lang, 'detail.remove')),
               ),
             ]),
-            const SizedBox(height: 16),
-            Text(tr(lang, raw ? 'detail.chartRaw' : 'detail.chart24'), style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            FutureBuilder<List<ChartPoint>>(
-              future: _chart,
-              builder: (context, snap) {
-                final pts = snap.data ?? const [];
-                if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
-                if (pts.every((p) => p.$2 == null)) return Text(tr(lang, 'detail.noChart'));
-                return Sparkline(points: pts, level: s.level.above);
-              },
-            ),
-            const SizedBox(height: 16),
-            LevelPicker(lang: lang, initial: s.level, raw: raw, onChanged: (l) => setState(() => _level = l)),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton(
-                onPressed: _level == null || _level == s.level
-                    ? null
-                    : () async {
-                        await c.update(s.key, level: _level);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(lang, 'detail.saved'))));
-                        }
-                      },
-                child: Text(tr(lang, 'detail.save')),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(tr(lang, raw ? 'delivery.madavi' : c.pushActiveFor(s) ? 'delivery.push' : 'delivery.inApp')),
-            if (raw) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr(lang, 'add.madaviNote'))),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: () => _remove(s),
-              icon: const Icon(Icons.delete_outline),
-              label: Text(tr(lang, 'detail.remove')),
-            ),
-          ]),
+          ),
         );
       },
     );
@@ -399,7 +493,7 @@ class AboutScreen extends StatelessWidget {
     final h = Theme.of(context).textTheme.titleMedium;
     return Scaffold(
       appBar: AppBar(title: Text(tr(lang, 'about.title'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: pagePadding(context), children: [
         SafetyBanner(lang: lang),
         const SizedBox(height: 16),
         Text(tr(lang, 'about.how'), style: h),
@@ -411,6 +505,53 @@ class AboutScreen extends StatelessWidget {
         Text(tr(lang, 'about.privacy'), style: h),
         Text(tr(lang, 'about.privacyText')),
       ]),
+    );
+  }
+}
+
+/// Upper-cases ProseFire codes as they are typed (TextCapitalization does nothing on desktop keyboards).
+class _UpperCase extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.copyWith(text: newValue.text.toUpperCase());
+}
+
+/// Owns its text controller, so it is disposed only after the dialog has finished closing.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.lang, required this.sensor});
+  final String lang;
+  final WatchedSensor sensor;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _ctl = TextEditingController(text: widget.sensor.name ?? '');
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = widget.lang;
+    return AlertDialog(
+      title: Text(tr(lang, 'detail.renameTitle')),
+      content: TextField(
+        key: const Key('renameField'),
+        controller: _ctl,
+        autofocus: true,
+        maxLength: 40,
+        decoration: InputDecoration(labelText: tr(lang, 'add.nameLabel'), helperText: widget.sensor.id),
+        onSubmitted: (v) => Navigator.of(context).pop(v),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr(lang, 'detail.cancel'))),
+        FilledButton(onPressed: () => Navigator.of(context).pop(_ctl.text), child: Text(tr(lang, 'detail.renameSave'))),
+      ],
     );
   }
 }

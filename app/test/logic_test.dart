@@ -8,13 +8,19 @@ import 'package:prosefire_alerts/strings.dart';
 
 void main() {
   group('levels', () {
+    final aqiTs = File('../backend/functions/src/lib/aqi.ts');
     test('same breakpoints as the server (backend/functions/src/lib/aqi.ts)', () {
-      final src = File('../backend/functions/src/lib/aqi.ts').readAsStringSync();
+      final src = aqiTs.readAsStringSync();
       // The C_hi of each BP row: [C_lo, C_hi, I_lo, I_hi]
       final rows = RegExp(r'\[\s*([\d.]+),\s*([\d.]+),\s*\d+,\s*\d+\s*\]').allMatches(src).map((m) => double.parse(m.group(2)!)).toList();
       expect(rows.length, 6);
       final above = kCategories.where((c) => c.above != null).map((c) => c.above).toList();
       expect(above, rows.sublist(0, 5)); // alert "at Moderate" = above Good's top, ...
+      expect(above, [9.0, 35.4, 55.4, 125.4, 225.4]);
+    }, skip: aqiTs.existsSync() ? false : 'needs the full repo (../backend)');
+
+    test('alert thresholds are the EPA 2024 PM2.5 breakpoints', () {
+      final above = kCategories.where((c) => c.above != null).map((c) => c.above).toList();
       expect(above, [9.0, 35.4, 55.4, 125.4, 225.4]);
     });
 
@@ -106,11 +112,12 @@ void main() {
       }
     });
 
+    final i18nTs = File('../web/src/i18n.ts');
     test('safety line matches the website word for word', () {
-      final web = File('../web/src/i18n.ts').readAsStringSync();
+      final web = i18nTs.readAsStringSync();
       expect(web.contains(kStrings['en']!['safety']!), isTrue);
       expect(web.contains(kStrings['es']!['safety']!), isTrue);
-    });
+    }, skip: i18nTs.existsSync() ? false : 'needs the full repo (../web)');
 
     test('alerts never call a spike a fire', () {
       for (final lang in ['en', 'es']) {

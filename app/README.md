@@ -59,8 +59,9 @@ flutter run -d chrome                   # try it (reads https://prosefire-dev.we
 The server address is one constant, `kApiBase` in `lib/config.dart`. Change it per build:
 `--dart-define=API_BASE=https://<your-site>`.
 
-iOS and Android builds need Xcode / the Android toolchain (`flutter doctor`). They were **not built yet** on the
-development Mac (neither is installed); the platform folders and plugin settings are in place
+iOS and Android builds need Xcode / the Android toolchain (`flutter doctor`). Checked 2026-12-01 with Flutter 3.44.2:
+`flutter build ios --simulator` and `flutter build apk --debug` both build, and the app runs on the iPhone 17 Pro simulator
+(iOS 26.5) and an Android 36 emulator (live readings, in-app alert, sensor screen with chart). The platform folders and plugin settings are in place
 (Android: app ID `org.prosefire.alerts`, minSdk 24, INTERNET + POST_NOTIFICATIONS; iOS: bundle ID
 `org.prosefire.alerts`, iOS 15, background mode "remote notifications").
 The name "ProseFire" is a placeholder (decision #1): change the app/bundle IDs **before** the first store release,
@@ -122,9 +123,16 @@ variants; browsers download only what they use).
 
 ## Not verified yet
 
-- iOS and Android builds (no Xcode / Android toolchain on the development Mac).
-- Real push delivery on any device or browser (needs the founder steps above). The app registers with
-  `firebase_messaging` 17's `register()` (a Firebase Installation ID); the server sends to it as `fid`.
+- iOS and Android on real phones (simulator/emulator only so far), and release/store signing.
+- Push on iPhone and on the web: needs step 4 (APNs key + Push Notifications capability; until then iOS logs
+  `no valid "aps-environment" entitlement`) and step 3 (web push key; leave `FIREBASE_WEB_VAPID_KEY` empty until then,
+  which keeps web push off cleanly).
+  **Android push is verified** (2026-12-01, emulator, prosefire-dev): register → subscribe → server push "Air alert: sensor
+  FDK7NA … not a smoke alarm …" arrived with the app in the background. The app registers with `firebase_messaging` 17's
+  `register()` (a Firebase Installation ID; the server sends to it as `fid`). The Firebase SDK only allows that when it
+  is switched on: `firebase_messaging_installation_id_enabled` in `AndroidManifest.xml` and
+  `FirebaseMessagingInstallationIdEnabled` in `ios/Runner/Info.plist` (both set; without them `register()` fails with
+  "API disabled").
 - The deployed CORS header value (`*`): the emulator reflects the caller's origin instead. Until the server part is
   deployed, the **web build** can't read `prosefire-dev.web.app` from another site (checked 2026-12-01 in a browser:
   the screens render, then "Couldn't reach the server" because the current dev server sends no CORS header).

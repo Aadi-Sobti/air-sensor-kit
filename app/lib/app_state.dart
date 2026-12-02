@@ -42,7 +42,12 @@ class AppController extends ChangeNotifier {
   final Set<String> pushFailed = {};
   bool loadError = false;
   bool refreshing = false;
+  DateTime? lastRefresh; // when the last refresh finished (shown on the home screen)
   final List<InAppAlert> pendingAlerts = []; // the UI shows and removes these
+  // Alerts for ProseFire sensors found before this session's first push check, on a device that already has push set
+  // up: shown only if push turns out not to cover that sensor (otherwise the person would get the push AND this).
+  final List<InAppAlert> _heldAlerts = [];
+  bool _pushChecked = false;
   final List<PushNote> pendingNotes = []; // push messages received while the app is open
   Timer? _timer;
   final List<StreamSubscription<Object?>> _subs = [];
@@ -129,6 +134,7 @@ class AppController extends ChangeNotifier {
       }));
       _checkAlerts(now);
       loadError = error;
+      if (sensors.isNotEmpty) lastRefresh = _clock();
     } finally {
       refreshing = false;
       notifyListeners();
@@ -142,7 +148,9 @@ class AppController extends ChangeNotifier {
       if (!v.fresh) continue; // offline / stale / no data: never alert
       final step = stepAlert(_alertStates[s.key] ?? const AlertState(), v.pm!, s.level.above, now);
       _alertStates[s.key] = step.next;
-      if (step.alert && !pushActiveFor(s)) pendingAlerts.add(InAppAlert(s, v.pm!));
+      if (!step.alert || pushActiveFor(s)) continue;
+      final pushMayCover = !_pushChecked && s.source == Source.prosefire && push.available && store.pushToken() != null;
+      (pushMayCover ? _heldAlerts : pendingAlerts).add(InAppAlert(s, v.pm!));
     }
     _alertStates.removeWhere((k, _) => byKey(k) == null);
     store.saveAlertStates(_alertStates);
@@ -186,7 +194,10 @@ class AppController extends ChangeNotifier {
     final next = [...sensors];
     next[i] = sensors[i].copyWith(level: level, name: name);
     sensors = next;
-    if (level != null) _alertStates.remove(key); // a new level starts "clear" (like the server)
+    if (level != null) {
+      _alertStates.remove(key); // a new level starts "clear" (like the server)
+      _checkAlerts(_clock()); // ...and is checked against the current reading right away, not 5 min later
+    }
     await store.saveSensors(sensors);
     notifyListeners();
     if (level != null) await syncPush();
@@ -228,11 +239,23 @@ class AppController extends ChangeNotifier {
       await _syncPush();
     } finally {
       _syncing = false;
+      _releaseHeldAlerts();
     }
     if (_syncAgain) {
       _syncAgain = false;
       await syncPush();
     }
+  }
+
+  void _releaseHeldAlerts() {
+    _pushChecked = true;
+    if (_heldAlerts.isEmpty) return;
+    for (final a in _heldAlerts) {
+      final s = byKey(a.sensor.key);
+      if (s != null && !pushActiveFor(s)) pendingAlerts.add(InAppAlert(s, a.pm));
+    }
+    _heldAlerts.clear();
+    notifyListeners();
   }
 
   Future<void> _syncPush() async {

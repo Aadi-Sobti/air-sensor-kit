@@ -34,6 +34,11 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- firebase_messaging 17: push is sent to the Firebase Installation ID from register() (lib/push.dart), which
+             the Firebase SDK only allows when this is on. Without it register() fails with "API disabled". -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

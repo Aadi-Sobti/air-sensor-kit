@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ import 'package:prosefire_alerts/levels.dart';
 import 'package:prosefire_alerts/main.dart';
 import 'package:prosefire_alerts/models.dart';
 import 'package:prosefire_alerts/push.dart';
+import 'package:prosefire_alerts/screens.dart';
 import 'package:prosefire_alerts/store.dart';
 import 'package:prosefire_alerts/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -82,6 +84,14 @@ class FakePush implements PushService {
   Stream<String> get onTokenRefresh => _reg.stream;
   @override
   Stream<PushNote> get onForegroundMessage => const Stream.empty();
+}
+
+/// Lets the fake server answer (it needs only microtasks and fake time) while spinners keep animating.
+Future<void> settleSlowly(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await tester.pumpAndSettle();
 }
 
 Future<AppController> controller(FakeServer s, {PushService? push, DateTime Function()? clock}) async {
@@ -201,6 +211,61 @@ void main() {
       expect(s.alertCalls.last.$2, {'token': 'cR_7_3mXQ2GB7VCU2h6fHz', 'code': 'FDK7NA'});
     });
 
+    test('next launch with push on: no in-app duplicate of the push, even before push is checked again', () async {
+      final s = FakeServer()..prosefire('FDK7NA', pm: 10, aqi: 42, cat: 'good');
+      final push = FakePush();
+      final c1 = await controller(s, push: push);
+      await c1.addSensor(Source.prosefire, 'FDK7NA'); // subscribed; the push ID is kept on the device
+      c1.dispose();
+      s.prosefire('FDK7NA', pm: 40, aqi: 112, cat: 'usg'); // goes above while the app is closed
+      final c2 = AppController(
+        api: c1.api,
+        store: await Store.open(),
+        push: push,
+        clock: () => s.now,
+        systemLang: 'en',
+      );
+      await c2.start(); // refreshes first, then checks push
+      expect(c2.pushState, PushState.on);
+      expect(c2.pendingAlerts, isEmpty); // the server sends the push
+      c2.dispose();
+
+      // Notifications turned off in the phone's settings meanwhile: the held alert is shown in the app instead.
+      // (First the air stays below the level long enough for the alert to re-arm: seen below at +1 h and +2 h.)
+      s.prosefire('FDK7NA', pm: 10, aqi: 42, cat: 'good');
+      final c3 = AppController(
+        api: c1.api,
+        store: await Store.open(),
+        push: push,
+        clock: () => s.now.add(const Duration(hours: 1)),
+        systemLang: 'en',
+      );
+      await c3.refresh();
+      final c3b = AppController(
+        api: c1.api,
+        store: await Store.open(),
+        push: push,
+        clock: () => s.now.add(const Duration(hours: 2)),
+        systemLang: 'en',
+      );
+      await c3b.refresh();
+      c3b.dispose();
+      s.prosefire('FDK7NA', pm: 40, aqi: 112, cat: 'usg');
+      push.perm = PushPermission.denied;
+      final c4 = AppController(
+        api: c1.api,
+        store: await Store.open(),
+        push: push,
+        clock: () => s.now.add(const Duration(hours: 4)),
+        systemLang: 'en',
+      );
+      await c4.start();
+      expect(c4.pushState, PushState.denied);
+      expect(c4.pendingAlerts.length, 1);
+      c3.dispose();
+      c4.dispose();
+    });
+
     test('notification permission denied: says so, alerts stay in-app', () async {
       final s = FakeServer()..prosefire('FDK7NA', pm: 40, aqi: 112, cat: 'usg');
       final c = await controller(s, push: FakePush()..perm = PushPermission.denied);
@@ -208,6 +273,22 @@ void main() {
       expect(c.pushState, PushState.denied);
       expect(c.pendingAlerts.length, 1);
       expect(s.alertCalls, isEmpty);
+    });
+  });
+
+  group('AppController (level changes)', () {
+    test('a lower level is checked against the current reading right away', () async {
+      final s = FakeServer()..madaviReading('esp8266-1', 20);
+      final c = await controller(s);
+      await c.addSensor(Source.madavi, 'esp8266-1'); // default level 35.4: no alert
+      expect(c.pendingAlerts, isEmpty);
+      await c.update('madavi:esp8266-1', level: AlertLevel.custom(10));
+      expect(c.pendingAlerts.length, 1);
+      expect(c.aboveNow.single.id, 'esp8266-1');
+      expect(c.lastRefresh, isNull); // no refresh ran yet
+      await c.refresh();
+      expect(c.lastRefresh, isNotNull);
+      expect(c.pendingAlerts.length, 1); // no duplicate while it stays above
     });
   });
 
@@ -305,6 +386,90 @@ void main() {
       await tester.pumpAndSettle();
       expect(c.sensors, isEmpty);
       expect(find.textContaining('Add a sensor to see its air'), findsOneWidget);
+      c.dispose();
+    });
+    testWidgets('the custom level field is its own accessible field, not merged into the level list', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                const TextField(),
+                LevelPicker(lang: 'en', initial: AlertLevel.custom(12), onChanged: (_) {}),
+              ],
+            ),
+          ),
+        ),
+      );
+      final fields = <SemanticsData>[];
+      void walk(SemanticsNode n) {
+        final d = n.getSemanticsData();
+        if (d.flagsCollection.isTextField) fields.add(d);
+        n.visitChildren((c) {
+          walk(c);
+          return true;
+        });
+      }
+
+      walk(tester.renderObject(find.byType(ListView)).owner!.semanticsOwner!.rootSemanticsNode!);
+      final custom = fields.singleWhere((d) => d.value == '12'); // "12", not "12.0"
+      expect(custom.label, 'µg/m³ (1 to 500)'); // not "Alert me when … | µg/m³ … | Levels use …"
+      handle.dispose();
+    });
+
+    testWidgets('adding a sensor that is already above the level: the alert stays up and the add screen closes', (
+      tester,
+    ) async {
+      tall(tester);
+      final s = FakeServer()..prosefire('FDK7NA', pm: 40, aqi: 112, cat: 'usg');
+      late AppController c;
+      await tester.runAsync(() async => c = await controller(s));
+      await tester.pumpWidget(AlertsApp(c: c));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a sensor'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('sensorId')), 'fdk7na');
+      expect(find.text('FDK7NA'), findsOneWidget); // upper-cased as typed
+      await tester.tap(find.byKey(const Key('addButton')));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100)); // the (fake) server answers; the dialog animates in
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget); // not closed by the add screen's pop
+      expect(find.byType(AddSensorScreen), findsNothing);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Above your level'), findsOneWidget);
+      c.dispose();
+    });
+
+    testWidgets('sensor screen: rename, and a chart that fails to load offers a retry', (tester) async {
+      tall(tester);
+      final s = FakeServer()..prosefire('FDK7NA', pm: 10, aqi: 42, cat: 'good');
+      late AppController c;
+      await tester.runAsync(() async {
+        c = await controller(s);
+        await c.addSensor(Source.prosefire, 'FDK7NA');
+      });
+      await tester.pumpWidget(AlertsApp(c: c));
+      await tester.pumpAndSettle();
+      s.down = true;
+      await tester.tap(find.text('FDK7NA'));
+      await settleSlowly(tester);
+      expect(find.textContaining('Couldn\'t load the chart'), findsOneWidget);
+      s.down = false;
+      await tester.tap(find.text('Try again'));
+      await settleSlowly(tester);
+      expect(find.byType(Sparkline), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('renameField')), '  Kitchen ');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(c.sensors.single.name, 'Kitchen');
+      expect(find.text('Kitchen'), findsOneWidget); // app bar title
       c.dispose();
     });
   });
