@@ -111,6 +111,7 @@ static void collectScan() {
     gNets.push_back({s, WiFi.RSSI(i), WiFi.encryptionType(i) != ENC_TYPE_NONE, WiFi.channel(i)});
   }
   WiFi.scanDelete();
+  netAfterScan();  // the scan may have cancelled a saved-WiFi retry (still skipped while a phone uses setup)
   std::sort(gNets.begin(), gNets.end(), [](const pt::Network& a, const pt::Network& b) { return a.rssi > b.rssi; });
   // Move the setup WiFi to the home network's channel, once, and only before any phone has joined (moving it
   // later would drop the phone). Then testing the password doesn't switch channels.
