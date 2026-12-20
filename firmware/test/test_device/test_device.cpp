@@ -404,6 +404,20 @@ static void test_long_press_ignores_bounce_and_boot_hold() {
   TEST_ASSERT_EQUAL(1, fired);
 }
 
+void test_station_restart_rule() {
+  using core::kStationRetryMs;
+  using core::shouldRestartStation;
+  // stuck after a scan or mode switch: started, not connected, nothing else going on -> restart after 30 s
+  TEST_ASSERT_FALSE(shouldRestartStation(true, false, false, false, kStationRetryMs - 1));
+  TEST_ASSERT_TRUE(shouldRestartStation(true, false, false, false, kStationRetryMs));
+  TEST_ASSERT_TRUE(shouldRestartStation(true, false, false, false, 10 * kStationRetryMs));
+  // never while connected, during a credential test, while a phone uses setup, or before the station started
+  TEST_ASSERT_FALSE(shouldRestartStation(true, true, false, false, 10 * kStationRetryMs));
+  TEST_ASSERT_FALSE(shouldRestartStation(true, false, true, false, 10 * kStationRetryMs));
+  TEST_ASSERT_FALSE(shouldRestartStation(true, false, false, true, 10 * kStationRetryMs));
+  TEST_ASSERT_FALSE(shouldRestartStation(false, false, false, false, 10 * kStationRetryMs));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_crc32_known_value);
@@ -432,5 +446,6 @@ int main(int, char**) {
   RUN_TEST(test_settings_saved_slightly_after_now_does_not_trigger_fallback);
   RUN_TEST(test_long_press_fires_once_after_5s);
   RUN_TEST(test_long_press_ignores_bounce_and_boot_hold);
+  RUN_TEST(test_station_restart_rule);
   return UNITY_END();
 }

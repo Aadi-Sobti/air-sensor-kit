@@ -29,6 +29,10 @@ LedPattern ledPatternFor(DeviceState s) {
   return LedPattern::kDoubleBlink;
 }
 
+bool shouldRestartStation(bool started, bool connected, bool testing, bool paused, uint32_t msSinceStart) {
+  return started && !connected && !testing && !paused && msSinceStart >= kStationRetryMs;
+}
+
 bool ledLit(LedPattern p, uint32_t ms) {
   switch (p) {
     case LedPattern::kSlowBlink: return (ms % 2000) < 1000;

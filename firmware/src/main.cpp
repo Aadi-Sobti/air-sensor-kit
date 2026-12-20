@@ -239,6 +239,13 @@ void setup() {
   gPms->begin(now);
   gLastAverage = now;
   gUpload.begin(now);
+  // A claim saved before a restart (e.g. the board reset mid-setup) means a claim page may be waiting: send it
+  // as soon as WiFi and the clock are ready, not after the usual 75-225 s first-upload delay. The page only
+  // waits about 2 minutes.
+  if (!gClaimHash.empty()) {
+    gUpload.requestSoon(now);
+    LOGLN("[claim] pending claim from before the restart: uploading soon");
+  }
 
   gFlash.begin(digitalRead(PIN_FLASH_BUTTON) == LOW, now);
   gSm.begin({gCfg.hasWifi(), netConnected(), false}, now);

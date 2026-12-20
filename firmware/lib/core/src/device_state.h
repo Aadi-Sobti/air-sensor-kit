@@ -15,6 +15,15 @@ LedPattern ledPatternFor(DeviceState s);
 //  blip (decision #3, provisional): 60 ms flash every 5 s · double blink: two 150 ms flashes every 2 s
 bool ledLit(LedPattern p, uint32_t ms);
 
+// Saved-WiFi watchdog. Starting the station once and relying on the SDK's auto-reconnect isn't enough: a network
+// scan during the first connect (Improv GET_WIFI_NETWORKS right after the setup page resets the board) or a radio
+// mode switch (setup AP on/off) can cancel the attempt, and nothing restarts it. Bench, 2026-12-20, 0.7.7: after a
+// USB setup the sensor sat in PROBLEM (double blink) with no uploads until it was restarted.
+// Restart the station when it has been started, isn't connected, no credential test runs, saved-WiFi retries
+// aren't paused for a phone on the setup WiFi, and kStationRetryMs passed since the last (re)start.
+constexpr uint32_t kStationRetryMs = 30000;
+bool shouldRestartStation(bool started, bool connected, bool testing, bool paused, uint32_t msSinceStart);
+
 struct StateInputs {
   bool hasSavedWifi = false;
   bool wifiConnected = false;
