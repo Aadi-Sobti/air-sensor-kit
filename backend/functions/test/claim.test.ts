@@ -170,6 +170,23 @@ describe("claim (emulator)", () => {
     assert.equal(/[0-9a-f]{32}/.test(all), false, `token-like string in logs: ${all}`);
   });
 
+  it("re-setup: an old expired claim never counts the new page's polling as wrong guesses", async () => {
+    // First setup uploaded a claim that was never finished; a day later the sensor is set up again.
+    const { id } = await uploadedDevice();
+    const later = NOW + 30 * 3600e3;
+    const token = randomBytes(16).toString("hex");
+    for (let i = 0; i < 25; i++) { // the page polls every 5 s for 2 min before the sensor's upload arrives
+      assert.equal((await handleClaim(db, "POST", claimBody(id, token), later + i * 5e3, match)).status, 409);
+    }
+    const hour = Math.floor(later / 3600e3);
+    assert.equal((await db.doc(`claim_attempts/${id}_${hour}`).get()).exists, false);
+    // the sensor's upload with this setup's hash replaces the old one; the claim then goes through
+    await db.doc(`devices/${id}`).set({ claimTokenHash: sha256Hex(token),
+      claimTokenExpires: new Date(later + 24 * 3600e3) }, { merge: true });
+    const r = await handleClaim(db, "POST", claimBody(id, token), later + 130e3, match);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+  });
+
   it("expires after 24 h", async () => {
     const { id, token } = await uploadedDevice();
     const r = await handleClaim(db, "POST", claimBody(id, token), NOW + 25 * 3600e3, match);

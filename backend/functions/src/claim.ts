@@ -57,6 +57,14 @@ export async function handleClaim(
   if (!dev.exists || String(dev.get("status")) !== "active") return NOT_READY;
   const stored = String(dev.get("claimTokenHash") ?? "");
   if (!stored) return NOT_READY; // the sensor hasn't uploaded this setup's claim yet: normal while polling
+  const want = sha256Hex(t);
+  const expires = dev.get("claimTokenExpires") as Timestamp | undefined;
+  if (!expires || expires.toMillis() < nowMs) {
+    // An expired hash left over from an earlier setup (e.g. one that was never finished). It can't be claimed,
+    // so a different token isn't a guess: it's this setup's page polling before the sensor's upload replaces
+    // the old hash. Counting those made a re-setup hit the limit after ~100 s (2026-12-20 bench test).
+    return hashesEqual(stored, want) ? { status: 410, body: { ok: false, error: "expired" } } : NOT_READY;
+  }
 
   // Guess limit per device, counting only real wrong guesses (a stored hash that doesn't match), so normal
   // polling never trips it. Tokens are 128-bit; this is defense in depth. Checked before comparing.
@@ -67,14 +75,11 @@ export async function handleClaim(
     logWarn("claim_reject", { device: d, reason: "rate_limited" });
     return { status: 429, body: { ok: false, error: "rate_limited" } };
   }
-  const want = sha256Hex(t);
   if (!hashesEqual(stored, want)) {
     await attemptsRef.set({ n: FieldValue.increment(1), expireAt: Timestamp.fromMillis((hour + 2) * 3600e3) }, { merge: true });
     logWarn("claim_reject", { device: d, reason: "token_mismatch" });
     return NOT_READY;
   }
-  const expires = dev.get("claimTokenExpires") as Timestamp | undefined;
-  if (!expires || expires.toMillis() < nowMs) return { status: 410, body: { ok: false, error: "expired" } };
 
   // Geocode outside the transaction (network call). Outage -> accept and geocode later; no match -> ask again.
   const geo = await geocode(address, zip);
