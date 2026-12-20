@@ -108,6 +108,7 @@ static void sendNetworks() {
   for (auto& x : nets) send(im::resultFrame(im::kGetWifiNetworks, {x.ssid, std::to_string(x.rssi), x.secure ? "YES" : "NO"}));
   send(im::resultFrame(im::kGetWifiNetworks, {}));  // end of list
   if (wasOff && !gTesting) WiFi.mode(WIFI_OFF);
+  netAfterScan();
 }
 
 void improvBegin(const Identity* id, ImprovSavedFn onSaved, ImprovRedirectFn redirect) {

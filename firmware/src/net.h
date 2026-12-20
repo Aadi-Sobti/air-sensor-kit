@@ -24,6 +24,7 @@ int netTestFailure();                 // core::improv::WifiFailure of the last f
 void netResyncTime();                 // re-run NTP (after the server reported clock skew)
 void netSetApActive(bool on);         // the setup portal's access point is up (radio mode AP / AP+STA)
 bool netTesting();
+void netAfterScan();  // a WiFi scan just ran: restart the saved network now if it isn't connected
 // While a phone uses the setup WiFi, stop retrying an unreachable saved network: the search makes the radio leave
 // the setup channel and the phone drops (core::portal::pauseSavedWifi decides). A working connection is kept.
 void netSetSavedWifiPaused(bool paused);                    // a credential test (Improv or portal) is running

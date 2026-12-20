@@ -1,6 +1,8 @@
 #include "net.h"
 #include "log.h"
 
+#include "device_state.h"
+
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <time.h>
@@ -14,6 +16,7 @@ static char gTestReason[48] = "";
 static int gTestFailure = 3;  // WifiFailure::kTimeout
 static bool gApActive = false;  // set by the setup portal
 static bool gPaused = false;    // a phone is using the setup WiFi: stop searching for the saved network
+static uint32_t gStaRef = 0;    // last station (re)start or last moment it was connected (watchdog reference)
 
 // One place decides the radio mode: station if we're using/testing a network, access point if the setup portal
 // is up. Both at once (AP+STA) while a phone user's credentials are being tested.
@@ -57,7 +60,18 @@ void netApply(bool connectWifi, const DeviceConfig& cfg, bool apOn, uint32_t now
       WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
       gSsid = cfg.wifiSsid;
       gPass = cfg.wifiPass;
+      gStaRef = millis();
       LOGLN("[net] connecting to saved WiFi");  // never log SSID/password
+    } else if (connected) {
+      gStaRef = millis();
+    } else if (core::shouldRestartStation(gStaStarted, connected, gTesting, gPaused, millis() - gStaRef)) {
+      // The SDK's auto-reconnect gave up (a scan or mode switch cancelled it): start the saved network again.
+      LOGF("[net] saved WiFi not connected for %lus (status=%d): starting over\n",
+           (unsigned long)((millis() - gStaRef) / 1000), (int)WiFi.status());
+      WiFi.disconnect();
+      applyMode();
+      WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
+      gStaRef = millis();
     }
   } else if (gStaStarted) {
     WiFi.disconnect();
@@ -131,6 +145,7 @@ void netTestEnd() {
     gStaStarted = true;
     gSsid = WiFi.SSID().c_str();
     gPass = WiFi.psk().c_str();
+    gStaRef = millis();
   } else {
     WiFi.disconnect();
     applyMode();  // back to the saved network (netApply) or AP only
@@ -138,6 +153,11 @@ void netTestEnd() {
 }
 
 bool netTesting() { return gTesting; }
+
+void netAfterScan() {
+  // A scan during the first connect cancels it (bench 2026-12-20): don't wait the full watchdog time.
+  if (gStaStarted && WiFi.status() != WL_CONNECTED) gStaRef = millis() - core::kStationRetryMs;
+}
 
 void netResyncTime() { gNtpStarted = false; }
 const char* netTestReason() { return gTestReason; }
