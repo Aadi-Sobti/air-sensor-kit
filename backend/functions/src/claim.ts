@@ -13,7 +13,7 @@ import { shortCodeFor } from "./lib/shortcode";
 import { sha256Hex } from "./lib/hmac";
 import { logEvent, logWarn } from "./lib/redact";
 
-export const CLAIM = { maxWrongPerHour: 20, maxBodyBytes: 2048 };
+export const CLAIM = { maxWrongPerHour: 120, maxBodyBytes: 2048 };
 
 export interface ClaimResponse {
   status: number;
@@ -66,16 +66,20 @@ export async function handleClaim(
     return hashesEqual(stored, want) ? { status: 410, body: { ok: false, error: "expired" } } : NOT_READY;
   }
 
-  // Guess limit per device, counting only real wrong guesses (a stored hash that doesn't match), so normal
-  // polling never trips it. Tokens are 128-bit; this is defense in depth. Checked before comparing.
-  const hour = Math.floor(nowMs / 3600e3);
-  const attemptsRef = db.doc(`claim_attempts/${d}_${hour}`);
-  const prior = await attemptsRef.get();
-  if (Number(prior.exists ? prior.get("n") ?? 0 : 0) >= CLAIM.maxWrongPerHour) {
-    logWarn("claim_reject", { device: d, reason: "rate_limited" });
-    return { status: 429, body: { ok: false, error: "rate_limited" } };
-  }
+  // Guess limit per device for WRONG tokens only. The right token always goes through: it can only come from
+  // the sensor over USB (physical access = ownership), and a lockout must never block a real setup. Before
+  // 2026-12-20 the limit was checked first and also blocked the right token, so a leftover claim from an earlier
+  // unfinished setup made the new page's polling count as guesses and then locked out the real token (founder
+  // bench test). Tokens are 128-bit, so this limit is defense in depth, sized well above normal polling
+  // (~24 polls per page run).
   if (!hashesEqual(stored, want)) {
+    const hour = Math.floor(nowMs / 3600e3);
+    const attemptsRef = db.doc(`claim_attempts/${d}_${hour}`);
+    const prior = await attemptsRef.get();
+    if (Number(prior.exists ? prior.get("n") ?? 0 : 0) >= CLAIM.maxWrongPerHour) {
+      logWarn("claim_reject", { device: d, reason: "rate_limited" });
+      return { status: 429, body: { ok: false, error: "rate_limited" } };
+    }
     await attemptsRef.set({ n: FieldValue.increment(1), expireAt: Timestamp.fromMillis((hour + 2) * 3600e3) }, { merge: true });
     logWarn("claim_reject", { device: d, reason: "token_mismatch" });
     return NOT_READY;

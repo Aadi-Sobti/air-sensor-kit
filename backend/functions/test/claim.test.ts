@@ -220,12 +220,25 @@ describe("claim (emulator)", () => {
     assert.equal((await handleClaim(db, "POST", Buffer.from("x".repeat(3000)), NOW, match)).status, 413);
   });
 
-  it("rate-limits wrong guesses per device, then blocks even the right token for that hour", async () => {
+  it("rate-limits wrong guesses per device, but never blocks the right token", async () => {
     const { id, token } = await uploadedDevice();
     for (let i = 0; i < CLAIM.maxWrongPerHour; i++) {
       assert.equal((await handleClaim(db, "POST", claimBody(id, randomBytes(16).toString("hex")), NOW + 5e3, match)).status, 409);
     }
-    assert.equal((await handleClaim(db, "POST", claimBody(id, token), NOW + 6e3, match)).status, 429);
-    assert.equal((await handleClaim(db, "POST", claimBody(id, token), NOW + 3700e3, match)).status, 200); // next hour: allowed again
+    assert.equal((await handleClaim(db, "POST", claimBody(id, randomBytes(16).toString("hex")), NOW + 6e3, match)).status, 429);
+    assert.equal((await handleClaim(db, "POST", claimBody(id, token), NOW + 7e3, match)).status, 200); // physical access wins
+  });
+
+  it("re-setup within a day: polling against a live leftover claim, then the sensor's upload, then success", async () => {
+    // 2026-12-20 bench: an earlier setup's unused claim was still live when the founder set up again.
+    const { id } = await uploadedDevice();
+    const token = randomBytes(16).toString("hex");
+    for (let i = 0; i < 30; i++) { // more than one page run of polling while the sensor reconnects
+      assert.equal((await handleClaim(db, "POST", claimBody(id, token), NOW + 60e3 + i * 5e3, match)).status, 409);
+    }
+    await db.doc(`devices/${id}`).set({ claimTokenHash: sha256Hex(token),
+      claimTokenExpires: new Date(NOW + 24 * 3600e3) }, { merge: true });
+    const r = await handleClaim(db, "POST", claimBody(id, token), NOW + 215e3, match);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
   });
 });
