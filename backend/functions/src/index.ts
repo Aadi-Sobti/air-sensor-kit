@@ -1,6 +1,7 @@
 import { gunzipSync } from "node:zlib";
 
 import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { setGlobalOptions } from "firebase-functions/v2";
@@ -12,6 +13,7 @@ import { getFunctions } from "firebase-admin/functions";
 import { getMessaging } from "firebase-admin/messaging";
 import webpush from "web-push";
 
+import { handleAccount } from "./accounts";
 import { AlertSender, FCM_INVALID_TOKEN_CODES, handleAlerts, isFid, SendResult } from "./alerts";
 import { runArchive, runArchivePurge } from "./archive";
 import { handleMadavi } from "./madavi";
@@ -221,6 +223,21 @@ export const alerts = onRequest({ cpu: "gcf_gen1", memory: "256MiB", concurrency
   res.set("Cache-Control", "no-store");
   res.status(out.status).json(out.body);
 });
+
+/**
+ * ProseFire Alerts accounts: GET/PUT/DELETE /api/v1/account (optional Google / Apple sign-in through Firebase Auth, so
+ * a person's sensor list follows them to every device; src/accounts.ts). The uid comes only from the verified ID token
+ * (revoked tokens refused). CORS "*" works because the token travels in the Authorization header, never in cookies.
+ */
+export const account = onRequest({ cpu: "gcf_gen1", memory: "256MiB", concurrency: 1, maxInstances: 5, timeoutSeconds: 30, cors: PUBLIC_CORS },
+  async (req, res) => {
+    const out = await handleAccount(getFirestore(), {
+      verify: async (t) => (await getAuth().verifyIdToken(t, true)).uid,
+      deleteUser: (uid) => getAuth().deleteUser(uid),
+    }, { method: req.method, authorization: req.get("authorization"), rawBody: req.rawBody });
+    res.set("Cache-Control", "no-store");
+    res.status(out.status).json(out.body);
+  });
 
 /**
  * GET /api/v1/madavi/<chipId> : UNOFFICIAL raw readings from Madavi for any Sensor.Community-style sensor. CDN-cached

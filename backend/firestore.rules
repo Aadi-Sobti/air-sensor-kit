@@ -3,7 +3,8 @@ rules_version = '2';
 // the public map reads a CDN snapshot, and everything else goes through functions (Admin SDK).
 // private_locations in particular must never be client-readable.
 // ProseFire Alerts (2026-12-01): alert_subs (push tokens) and alert_attempts (rate limits) are server-only too;
-// the app uses /api/v1/alerts. Tested in test/rules.test.ts.
+// the app uses /api/v1/alerts. app_accounts (2026-12-20: signed-in sensor lists) is server-only as well; the app
+// uses /api/v1/account. Tested in test/rules.test.ts.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
