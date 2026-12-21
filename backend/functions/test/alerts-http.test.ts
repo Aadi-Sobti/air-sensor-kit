@@ -25,6 +25,19 @@ describe("alerts + madavi functions over HTTP (emulator)", () => {
     allowed(r);
   });
 
+  it("account: CORS preflight allows the sign-in header; no sign-in, no data; no caching", async () => {
+    const pre = await fetch(fn("account"), { method: "OPTIONS", headers: { ...H, "Access-Control-Request-Method": "PUT",
+      "Access-Control-Request-Headers": "authorization,content-type" } });
+    assert.equal(pre.status, 204);
+    allowed(pre);
+    assert.match(pre.headers.get("access-control-allow-headers") ?? "", /authorization/i);
+    const r = await fetch(fn("account"), { headers: { ...H, Authorization: "Bearer not-a-real-firebase-token-xx" } });
+    assert.equal(r.status, 401);
+    assert.equal(((await r.json()) as { error: string }).error, "not_signed_in");
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    allowed(r);
+  });
+
   it("madavi: rejects bad chip IDs (cached), GET only", async () => {
     const r = await fetch(`${fn("madavi")}/api/v1/madavi/esp8266-12'x`, { headers: H });
     assert.equal(r.status, 400);

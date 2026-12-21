@@ -71,6 +71,13 @@
         }
       },
       {
+        "source": "/api/v1/account",
+        "function": {
+          "functionId": "account",
+          "region": "us-east1"
+        }
+      },
+      {
         "source": "/api/v1/alerts",
         "function": {
           "functionId": "alerts",

@@ -27,7 +27,7 @@ describe("firestore rules (emulator)", () => {
   });
 
   for (const path of ["private_locations/esp8266-1", "devices/esp8266-1", "public_sensors/esp8266-1", "anything/x",
-    "alert_subs/0123abcd", "alert_attempts/x_1"]) {
+    "alert_subs/0123abcd", "alert_attempts/x_1", "app_accounts/someone"]) {
     it(`unauthenticated client cannot read or write ${path}`, async () => {
       const db = env.unauthenticatedContext().firestore();
       await assertFails(getDoc(doc(db, path)));
