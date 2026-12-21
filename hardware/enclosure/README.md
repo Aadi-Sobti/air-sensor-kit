@@ -92,9 +92,14 @@ closed, so the setup page and `/my` show the status, as before.
 - **Settings:**
   - 0.4 mm nozzle, 0.2 mm layers, **4 walls**, 5 top and 5 bottom layers, 25% gyroid infill. Most walls are
     1.6–2.25 mm (4–5 lines), so they print solid; infill only fills the few thicker spots.
-  - **Faster:** 0.28 mm layers (a "draft" profile) cut about 3 h on an ordinary printer (see below). That's untested
-    on this design: on the first print at 0.28, check that the base still turns and clicks smoothly. Keep the base
-    at 0.2 mm if it doesn't.
+  - **Fast printers (Creality K1C, Bambu Lab and similar):** use the printer's standard 0.2 mm ASA profile. Each part
+    takes about 2 h (cover) and 1 h (base). Thicker layers barely help on these, because the limit is how fast the
+    hot end melts ASA, not the number of layers. With two printers, print the cover on one and the base on the other:
+    a housing about every 2 h. ASA needs a closed printer: the K1C, P1S and X1 are closed, but the Bambu A1 and
+    P1P are open, so use those for PETG test prints.
+  - **Ordinary printers:** 0.28 mm layers (a "draft" profile) save about 3 h (see below). That's untested on this
+    design: on the first print at 0.28, check that the base still turns and clicks smoothly. Keep the base at
+    0.2 mm if it doesn't.
   - **No supports.** A 5 mm brim on the cover helps ASA stay flat. Put the seam at the rear.
   - Temperatures and fan: use the filament maker's settings (typically ASA 250–260 °C nozzle, 90–110 °C bed, fan
     0–30%).
