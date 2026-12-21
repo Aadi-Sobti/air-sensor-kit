@@ -433,7 +433,15 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       (decisions 2026-12-01, Agent row). Evidence 2026-12-01: native 101/101, release/dev/dev-fake/dev-pms5003 build,
       release guard OK, backend 114 passing, web 34 + build, tools 55. **Unverified on hardware** (no PMS5003T yet;
       negative-temperature signedness is from a secondary source): 👤 bench test below.
-- [ ] New outdoor housing (PurpleAir-style curved top, open bottom, tool-free, strength-checked) in `hardware/enclosure/`.
+- [x] New outdoor housing in `hardware/enclosure/` (2026-12-01): 2 printed parts (cover with bell-shaped roof and 7 mm drip
+      edge, open bottom, keyholes + strap slots; base holding the PMS5003T inlet-down, WiFi board on rails, adapter bin,
+      cable post), 4 tool-free steps, twist-lock with click arms, keyed one way. `make_enclosure.py` → fit checks OK
+      (27); `check_strength.py` (ASA, cited data sheets, layer + 60 °C derating) → 54 PASS, 1 WARN (2 m side-on drop on
+      the drip edge: crack-free estimate 0.86 m; only a physical drop test decides), 0 FAIL. Not printed yet.
+- [x] Housing slimmed (2026-12-20, founder: "takes so long to print and uses a lot of material"): same look, parts and
+      steps; thinner walls/roof/plate/grille, click 4 mm lower, holder windows. `print_estimate.py` (new, no slicer
+      needed): 164 → 135 g, ~13.7 → ~11.7 h ordinary printer at 0.2 mm (~8.4 h at 0.28 mm, ~2.7 h fast printer).
+      Fit checks OK; `check_strength.py` 54 PASS, 1 WARN (drop estimate now 0.90 m), 0 FAIL. Not printed yet.
 - [ ] ProseFire Alerts app (`app/`, Flutter: iOS, Android, web): our server + Madavi; push alerts from our server.
 - [ ] 👤 Firebase console: register the iOS/Android/web apps for Cloud Messaging; Apple Developer account + APNs key.
 - [ ] 👤 Print the new housing and do the physical checks (fit, drop, strap pull, rain); bench test a PMS5003T.
@@ -449,6 +457,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 
 ## Session log
 <!-- YYYY-MM-DD · what changed · evidence (command/result/log file) · next -->
+- 2026-12-20 · Housing slimmed for print time and plastic (outdoor-housing branch, PR #32): cover wall 2.4→1.8, roof 2.5→2.25, plate 5→3 (strap bridges stay 5), click/band 4 mm lower, base ring 3→2.4, inside walls 2→1.6, grille 5→3 mm deep, holder windows; new `print_estimate.py` · `make_enclosure.py` fit checks OK; `check_strength.py` 54 PASS / 1 WARN / 0 FAIL (logs/strength-new.txt); estimate 164 g/13.7 h → 135 g/11.7 h (logs/print-estimate-new.txt) · next: founder prints it (slicer gives the real time), runs the test list.
 - 2026-12-01 · PMS5003T (fw 0.8.0): temperature/humidity from data 11/12 (Plantower spec V1.1), averaged per upload, `temp_c`/`rh`/`pms_model` + 4 count bins in the upload; backend validates + stores (`t`/`h`, health) and `/my` shows °F/°C + humidity (EN/ES); EPA correction unchanged; `dev-pms5003` env for plain sensors; device_sim `--pms-model` · native 101, backend 114, web 34, tools 55, release 545,739 B (+1,612) / RAM +76 B, guard OK · price unverified (supplier pages blocked) · next: founder orders PMS5003T, bench test (hardware-test skill).
 - 2026-11-24 · Soak ended early (founder): ~58.7 h on 0.7.5, 1,376 uploads with no gaps, heap 36.1–36.6 KB, 0 sensor errors, 1 unexplained reboot then 46.4 h up · FUTURE: Fire Watch data sources (#14) + Home Beacon option · next: founder M10 approvals + user tests.
 - 2026-11-24 · fw 0.7.6: reset reason (+ crash cause/address) in upload health; test caught that the backend rejects digits in error keys (`reset_epc1` → `reset_addr`) · native 92, backend 102, release 544,127 B, guard OK · next: OTA to the bench board when it's plugged in, read `reset_reason` from dev.
