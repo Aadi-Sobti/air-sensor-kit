@@ -12,7 +12,25 @@ never adopted (decision #20 is still open).
 | `stl/cover.stl` | Stays on the wall. Round body, curved (bell-shaped) roof with a drip edge, open bottom, back plate with 2 keyholes, 2 pairs of strap slots and 2 rails | Upright, open end down (as exported). No supports |
 | `stl/base.stl` | Holds everything. Dust-sensor holder, WiFi-board rails, adapter bin, cable post, insect grille. Twists into the cover | Upright, grille down (as exported). No supports |
 
-Size: body 82 mm across, drip edge 96 mm across, 141 mm tall; 102 mm deep including the back plate.
+Size: body 81 mm across, drip edge 95 mm across, 141 mm tall; 101 mm deep including the back plate.
+
+**Slimmed 2026-12-20 to print faster and use less plastic** (same look, same parts, same build steps):
+about **135 g instead of 164 g** of plastic (−18%), and about **12 h instead of 14 h** on an ordinary printer at
+0.2 mm layers (estimates from `print_estimate.py`; see "Print time and plastic"). What changed:
+
+| Part | Before | Now | Why it's still fine |
+|---|---|---|---|
+| Cover wall | 2.4 mm | 1.8 mm (4 lines of a 0.4 mm nozzle) | Wind, straps and the lock all pass with room to spare |
+| Roof | 2.5 mm | 2.25 mm | Thinnest that passes the 100 N hand-press check across layers |
+| Back plate | 5 mm | 3 mm, still 5 mm at the strap bridges | Screw heads still stand 9 mm out from the wall |
+| Click catch and lock band | catch 31–35 mm up | 4 mm lower, so the band and neck are 4 mm shorter | Same arm length, flex and strain; all fit checks pass |
+| Base grip ring | 3.0 mm | 2.4 mm | Not load-bearing |
+| Inside walls (holders, bin, rails) | 2.0 mm | 1.6 mm | Out of the weather; they hold a 42 g sensor |
+| Insect grille | bars 5 mm deep | 3 mm deep | Same 2 mm slots, so the same insects are kept out |
+| Sensor holder | solid walls | windows above the sensor's face | Easier to lift the sensor out; the air chambers below are unchanged |
+
+The height can't drop without changing the build: it's set by the WiFi board standing in its rails, with its
+wires and the USB cable's bend. The biggest time saver left is the printer settings (see below).
 
 ## Why it looks like this (PurpleAir-style, our own shape)
 - **Sensors at the bottom, facing down, under a rain hood.** Same idea as PurpleAir's outdoor units, which say to
@@ -28,7 +46,7 @@ Size: body 82 mm across, drip edge 96 mm across, 141 mm tall; 102 mm deep includ
   ~20 mm² inlet, so the grille adds no measurable restriction. Its 2 mm slots keep out wasps, beetles and most
   spiders. It doesn't stop gnats or ants (nothing that leaves the airflow free would).
 - **Electronics above, in still air.** The WiFi board stands in rails above the grille, inside the cover. Rain can't
-  fall upward into the open bottom. The cover overlaps the base by 26 mm, and that joint drains outward.
+  fall upward into the open bottom. The cover overlaps the base by 22 mm, and that joint drains outward.
 - **The dust sensor sits below the WiFi board's heat**, in outside air. That matters for the PMS5003T's temperature
   and humidity reading (decision 2026-12-01).
 - **Easy to build (4 steps, about 2 minutes) and to open again:** turn the base left and pull it down.
@@ -73,7 +91,10 @@ closed, so the setup page and `/my` show the status, as before.
   - **Not PLA:** it softens near 55–60 °C and breaks down in sunlight.
 - **Settings:**
   - 0.4 mm nozzle, 0.2 mm layers, **4 walls**, 5 top and 5 bottom layers, 25% gyroid infill. Most walls are
-    2.4–5 mm thick, so they print nearly solid.
+    1.6–2.25 mm (4–5 lines), so they print solid; infill only fills the few thicker spots.
+  - **Faster:** 0.28 mm layers (a "draft" profile) cut about 3 h on an ordinary printer (see below). That's untested
+    on this design: on the first print at 0.28, check that the base still turns and clicks smoothly. Keep the base
+    at 0.2 mm if it doesn't.
   - **No supports.** A 5 mm brim on the cover helps ASA stay flat. Put the seam at the rear.
   - Temperatures and fan: use the filament maker's settings (typically ASA 250–260 °C nozzle, 90–110 °C bed, fan
     0–30%).
@@ -81,16 +102,17 @@ closed, so the setup page and `/my` show the status, as before.
 
   | Part | Thickness |
   |---|---|
-  | Cover body | 2.4 mm |
-  | Cover lock band | 4.0 mm (2.4 behind the lug grooves) |
-  | Roof | 2.5 mm (measured square to the surface) |
-  | Back plate | 5.0 mm |
+  | Cover body | 1.8 mm |
+  | Cover lock band | 3.4 mm (1.8 behind the lug grooves) |
+  | Roof | 2.25 mm (measured square to the surface) |
+  | Back plate | 3.0 mm (5.0 at the two strap bridges) |
   | Webs and rails | 3–4 mm |
-  | Base ring | 3.0 mm |
+  | Base ring | 2.4 mm |
   | Base neck and click arms | 2.0 mm |
-  | Holders, bin, rails, divider | 2.0 mm |
+  | Divider | 2.0 mm |
+  | Holders, bin, board rails | 1.6 mm |
   | Cable post | 13 mm across |
-  | Insect-grille bars | 1.6 mm (the one exception, see the checks) |
+  | Insect-grille bars | 1.6 mm wide, 3 mm deep |
 - **Clearances** (change them in `Fit` if your printer runs tight):
 
   | Where | Gap |
@@ -101,9 +123,22 @@ closed, so the setup page and `/my` show the status, as before.
   | Lugs | 0.4 mm |
 
   The click bump flexes 0.6 mm.
-- **Plastic and cost:** cover 110 cm³ and base 49 cm³, about **170 g of ASA**. That's roughly **$4–5 per housing**
-  at an assumed $25–30 per kg spool, about $2.50 more than the old case's estimate. Check grams and print time
-  (several hours) in your slicer. This changes the cost per kit (decision #20).
+- **Plastic and cost:** about **135 g of ASA** (cover 95 g, base 40 g). That's roughly **$3.40–4.10 per housing**
+  at an assumed $25–30 per kg spool (before the 2026-12-20 slimming: 164 g, $4.10–4.90). This changes the cost per
+  kit (decision #20). Check the grams in your slicer.
+
+### Print time and plastic
+`hardware/.venv/bin/python hardware/enclosure/print_estimate.py [--layer 0.28] [--fast]` slices the STLs roughly the
+way a slicer does (4 wall lines, 5 solid top and bottom layers, 25% infill) and times them at **assumed** speeds. Use it
+to compare designs and settings. Your slicer, with your printer's profile, gives the real numbers.
+
+| Printer and layers | Before (2026-12-01) | Now (2026-12-20) |
+|---|---|---|
+| Ordinary printer, 0.2 mm layers (assumed 25 mm/s outer wall, 45 inner, 80 infill) | 164 g, ~13.7 h | 135 g, ~11.7 h (cover 8.0 h, base 3.6 h) |
+| Ordinary printer, 0.28 mm layers | ~9.8 h | ~8.4 h |
+| Fast printer (assumed 150–250 mm/s, limited to 15 mm³/s of melted ASA) | ~3.2 h | ~2.7 h |
+
+The two parts can print at the same time if both fit on the bed (cover 95 × 101 mm, base 81 mm across).
 
 ## Strength and geometry checks
 Run `hardware/.venv/bin/python hardware/enclosure/check_strength.py`. It prints the full tables with the working,
@@ -122,30 +157,30 @@ Snapshot (ASA, design material):
 
 | Check | Value | Limit | Result |
 |---|---|---|---|
-| Wind 45 m/s (100 mph) on the 110 cm² side area, Cf 1.3 | 17.8 N | (load) | info |
-| Keyhole: screw head pulling through (worst: 100 N pressed on the roof → 66 N per screw) | 0.60 MPa | 2.06 (layer shear) | PASS |
-| Keyhole lips bending | 0.68 MPa | 13.9 | PASS |
-| Strap slots: plate bridge (100 N hand-tightened zip tie + all the wind) | 2.94 MPa | 4.12 (across layers) | PASS |
+| Wind 45 m/s (100 mph) on the 109 cm² side area, Cf 1.3 | 17.6 N | (load) | info |
+| Keyhole: screw head pulling through (worst: 100 N pressed on the roof → 66 N per screw; 3 mm plate) | 1.01 MPa | 2.06 (layer shear) | PASS |
+| Keyhole lips bending | 1.9 MPa | 13.9 | PASS |
+| Strap slots: plate bridge, 5 mm (100 N hand-tightened zip tie + all the wind) | 2.94 MPa | 4.12 (across layers) | PASS |
 | Webs, body to plate | 0.23 MPa | 2.06 | PASS |
 | Twist-lock lugs, 50 N cable tug + weight (stress / limit) | 0.35 | 1.0 | PASS |
-| Cover groove ledge + wall, same load | 0.23 | 1.0 | PASS |
+| Cover groove ledge + wall, same load | 0.31 | 1.0 | PASS |
 | Twist-lock lugs, all the 45 m/s wind through the lock | 0.13 | 1.0 | PASS |
 | Click arm strain (flexes 0.6 mm) | 0.92 % | 1.14 % (snap-fit, repeated use) | PASS |
-| Roof, 100 N hand press, in-layer | 6.4 MPa | 13.9 | PASS |
-| Roof, 100 N hand press, across layers | 3.2 MPa | 4.12 | PASS |
+| Roof, 100 N hand press, in-layer | 7.9 MPa | 13.9 | PASS |
+| Roof, 100 N hand press, across layers | 3.95 MPa | 4.12 | PASS |
 | Roof, 0.5 m wet snow (12 N) | 0.03 MPa | 4.12 | PASS |
 | Cable: 50 N tug → force left at the USB plug (3 turns, μ 0.2) | 1.15 N | 4.0 (8 N plug hold / 2) | PASS |
 | Cable post bending, across layers | 3.0 MPa | 4.12 | PASS |
-| Drop 2 m: base stays locked (lugs unloaded; shoulder bearing) | 4.4 MPa | 27.8 | PASS |
-| **Drop side-on onto the drip edge: crack-free height (conservative)** | **0.86 m** | 2 m | **WARN** |
+| Drop 2 m: base stays locked (lugs unloaded; shoulder bearing) | 4.2 MPa | 27.8 | PASS |
+| **Drop side-on onto the drip edge: crack-free height (conservative)** | **0.90 m** | 2 m | **WARN** |
 | Heat: HDT margin above 60 °C | 26 °C | 15 °C | PASS |
-| STLs watertight, walls ≥ 2 mm (except the 1.6 mm grille bars), overhangs ≤ 45° (widest flat ledge 1.0–1.5 mm, the lug undersides), fits 220×220×250 | | | PASS |
+| STLs watertight, walls ≥ 1.8 mm (cover) and ≥ 1.6 mm (base), overhangs ≤ 45° (widest flat ledge 1.0 mm, the lug undersides), fits 220×220×250 | | | PASS |
 | Fit: every part clear, base slides in and turns, keyed, 57–59 × 30.5–31.5 mm boards held, divider misses the inlet and fan | | | PASS |
 | Air: grille under the inlet chamber | 250 mm² | 20 mm² (sensor inlet) | PASS |
 
 **The drop WARN:**
 - **What the estimate says:** a 2 m side-on drop onto concrete, landing on the drip edge, may crack the drip edge.
-  It is crack-free up to about 0.86 m.
+  It is crack-free up to about 0.9 m (0.86 m before the slimming: the lighter housing hits with less energy).
 - **Why it's conservative:** it treats the drip edge as a free ring squeezed across a diameter, ignoring the
   bracing from the curved roof.
 - **Why the result is uncertain:** for a stiff edge like this, hand calculations can't say whether a dent or a
@@ -182,6 +217,7 @@ PETG passes the same strength rows, but fails the heat margin (2 °C against 15 
 python3.12 -m venv hardware/.venv && hardware/.venv/bin/pip install -r hardware/requirements.txt
 hardware/.venv/bin/python hardware/enclosure/make_enclosure.py --preview hardware/enclosure/img
 hardware/.venv/bin/python hardware/enclosure/check_strength.py
+hardware/.venv/bin/python hardware/enclosure/print_estimate.py   # grams and hours (estimate)
 ```
 - **Generator:** prints the size and the fit checks, and exits with an error if anything clashes. The fit checks
   use stand-in blocks for the dust sensor, its plug, the adapter, the largest and smallest boards, the jumper wires,

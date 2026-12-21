@@ -215,7 +215,7 @@ def strength(mat: Material, cover: Manifold, base: Manifold) -> Table:
     P_hand = 100.0
     t_press = P_hand * axis_to_wall * max(zs) / sum(z * z for z in zs)  # 100 N pressed on the roof
     t_scr = max(t_lat, t_suck, t_press)
-    d_head, t_plate, w_slot = 7.0, 5.0, 4.6
+    d_head, t_plate, w_slot = 7.0, M.PLATE_T, 4.6
     tau = t_scr / (math.pi * d_head * t_plate)
     T.add("Keyhole: screw head pulling through the plate", tau, shear_z, "MPa", tau <= shear_z,
           f"worst screw load {t_scr:.0f} N (side wind {t_lat:.0f}, suction {t_suck:.0f}, 100 N press on the roof "
@@ -226,9 +226,10 @@ def strength(mat: Material, cover: Manifold, base: Manifold) -> Table:
           "each lip carries half the head load at c/2; bends inside the layers")
     Ts = 100.0 + Fw  # hand-cinched zip tie + all the wind on one strap
     L_br, b_br = 10.0, 16.0
-    sig = 6 * (Ts * L_br / 6) / (b_br * t_plate ** 2)
+    t_br = M.PLATE_T + M.STRAP_PAD  # the bridges have a pad on the back
+    sig = 6 * (Ts * L_br / 6) / (b_br * t_br ** 2)
     T.add("Strap slots: plate bridge between the slots", sig, hot_z, "MPa", sig <= hot_z,
-          f"strap tension {Ts:.0f} N (100 N hand-tightened + wind); bridge {b_br:.0f} x {t_plate:.0f} mm spans "
+          f"strap tension {Ts:.0f} N (100 N hand-tightened + wind); bridge {b_br:.0f} x {t_br:.0f} mm spans "
           f"{L_br:.0f} mm between the plate above and below (fixed ends, M = T L/6); span is vertical -> across layers")
     web_t, web_h = 3.0, z_c - 10.0 - z0
     tau = max(Fw, P_hand) / (2 * web_t * web_h)
@@ -427,17 +428,18 @@ def geometry(cover: Manifold, base: Manifold, stl_dir: Path) -> Table:
         ok = str(m.status()).endswith("NoError") and open_e == 0 and bad_dir == 0 and m.volume() > 0
         T.add(f"{name}.stl watertight (every edge on exactly 2 faces)", open_e + bad_dir, 0, "edges", ok,
               f"{n} triangles, manifold3d status {m.status()}, genus {m.genus()}, {degen} degenerate triangles")
-    for name, m, allowed in (("cover", cover, []), ("base", base, ["grille bars"])):
-        th = thin_features(m, 2.0)
+    for name, m, t_min in (("cover", cover, M.F.wall - 0.05), ("base", base, min(M.W, M.F.slat) - 0.05)):
+        th = thin_features(m, t_min)
         unexplained = []
         for axis, zc, area, b in th:
-            if name == "base" and b[5] <= M.SLAT_TOP + 0.3:
-                continue  # grille bars: 1.6 mm by design
             unexplained.append(f"{axis}-slice {zc:.1f}: {area:.1f} mm^2 at x {b[0]:.0f}..{b[3]:.0f}, "
                                f"y {b[1]:.0f}..{b[4]:.0f}, z {b[2]:.0f}..{b[5]:.0f}")
-        T.add(f"{name}: walls >= 2.0 mm", len(unexplained), 0, "places", not unexplained,
-              ("only the 1.6 mm insect-grille bars are thinner (4 lines of a 0.4 mm nozzle, 5 mm deep, short "
-               "spans; not load-bearing)" if name == "base" else "body 2.4, band 4.0, roof 2.5, plate 5.0 mm")
+        T.add(f"{name}: walls >= {t_min + 0.05:.1f} mm", len(unexplained), 0, "places", not unexplained,
+              (f"neck and click arms {M.R_CLEAR - M.NECK_IN:.1f}, ring {M.RING_OUT - M.RING_IN:.1f}; inside "
+               f"holders, rails and grille bars {M.W} mm (4 lines of a 0.4 mm nozzle, out of the weather)"
+               if name == "base" else
+               f"body {M.F.wall}, band {M.RO - M.RB:.1f}, roof {M.ROOF_T}, plate {M.PLATE_T} mm "
+               f"({M.PLATE_T + M.STRAP_PAD:.0f} at the strap bridges): 4 or more lines of a 0.4 mm nozzle")
               + ("; thin: " + "; ".join(unexplained[:6]) if unexplained else ""))
         w, where = overhangs(m)
         T.add(f"{name}: overhangs in print orientation (open side down)", w, 2.0, "mm ledge", w <= 2.0,

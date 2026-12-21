@@ -67,7 +67,7 @@ class Parts:
 
 @dataclass(frozen=True)
 class Fit:
-    wall: float = 2.4  # cover body wall
+    wall: float = 1.8  # cover body wall: 4 lines of a 0.4 mm nozzle (was 2.4; thinned 2026-12-20 to print faster)
     gap: float = 0.3  # radial gap between base and cover (0.6 on the diameter)
     part: float = 0.3  # gap around the dust sensor, per side
     rail: float = 0.2  # gap each side of the WiFi board in its rails
@@ -82,14 +82,15 @@ P, F = Parts(), Fit()
 # ---------------------------------------------------------------- base layout (plan view)
 R_CLEAR = 36.7  # base outer radius above the ring (the neck); everything above the ring fits inside it
 RB = R_CLEAR + F.gap  # cover band inner radius
-RO = 41.0  # cover outer radius
-RIN = RO - F.wall  # cover inner radius above the band
+RIN = 38.6  # cover inner radius above the band (unchanged when the wall was thinned, so nothing inside moves)
+RO = RIN + F.wall  # cover outer radius
 R_RIM = RO + F.overhang
 NECK_IN = R_CLEAR - 2.0
-RING_OUT, RING_IN = 39.4, 36.4  # grip ring below the cover (1.6 mm inside the cover's drip line)
-SLAT_TOP = 5.0
+RING_OUT, RING_IN = 39.4, 37.0  # grip ring below the cover (1.0 mm inside the cover's outer wall); 2.4 thick (was 3.0)
+SLAT_TOP = 5.0  # floor level the parts above are measured from (the cable rests on the grille at or below it)
+GRILLE_H = 3.0  # grille bar depth (was 5; still a 2 mm slot, so the insect barrier is unchanged)
 PMS_Z = SLAT_TOP + 10.0  # sensor face: a 10 mm chamber under it (PurpleAir recesses ~7 mm)
-W = 2.0  # wall of holders/bins
+W = 1.6  # wall of holders/bins/rails: 4 lines of a 0.4 mm nozzle; inside, out of the weather (was 2.0)
 SX = P.pms_l / 2 + F.part  # sleeve inner half-length (x)
 SY0 = -21.7  # sleeve inner front (y)
 SY1 = SY0 + P.pms_t + 2 * F.part
@@ -112,20 +113,20 @@ CABLE_SLOT = 4.5
 BIN_X, BIN_Y1 = 11.0, SY0 - W  # adapter bin: inner half-width, back
 BIN_Y0 = BIN_Y1 - P.adapter[2] - 0.6
 BIN_TOP = 24.0
-NECK_TOP = 36.0
+NECK_TOP = 32.0  # was 36: the click moved 4 mm down (shorter band and neck)
 SHOULDER_Z, SHOULDER_R = 9.8, 39.0  # ring top, rising slightly toward the middle
 # bayonet: 3 lugs (one wider, so it only fits one way), angles in the locked position
 LUG_Z0, LUG_H = 14.0, 5.0
 LUG_OUT = 1.5  # radial
 LUG_TOP_GAP = 0.6  # above the lug: more than the shoulder gap, so drops land on the shoulder, not the lugs
 LUGS = ((270.0, 16.0), (30.0, 11.0), (150.0, 11.0))  # (angle deg, arc width mm)
-GROOVE_R = R_CLEAR + LUG_OUT + 0.4  # = 38.6: leaves a 2.4 mm wall
+GROOVE_R = R_CLEAR + LUG_OUT + 0.4  # = 38.6 = RIN: leaves the full 1.8 mm wall behind each groove
 # click: two flexing arms in the neck wall, each with a bump that drops into a notch in the cover
 FLEX_L = 14.0  # arm length (along the wall)
-FLEX_Z0 = 15.0  # arm root bottom; the arm's lower edge rises 45 deg (prints without support)
+FLEX_Z0 = 11.0  # arm root bottom; the arm's lower edge rises 45 deg (prints without support)
 BUMP_OUT = 0.9  # bump height above the neck surface (so the arm flexes 0.9 - 0.3 = 0.6 mm)
 BUMP_W = 3.5
-BUMP_Z = (31.0, 35.0)
+BUMP_Z = (27.0, 31.0)
 BUMPS = (82.0, 202.0)  # bump angle, locked
 NOTCH_R = RB + 0.8
 BAND_Z0, BAND_Z1 = 10.0, NECK_TOP + 2.0  # cover band (thick part that holds the lock)
@@ -210,7 +211,7 @@ def slot_y(x0, x1, z0, z1, y0, y1) -> Manifold:
 
 
 # ---------------------------------------------------------------- cover
-ROOF_T = 2.5  # roof thickness, measured square to the surface
+ROOF_T = 2.25  # roof thickness, measured square to the surface (was 2.5; the roof-press check needs >= 2.21)
 ROOF_BULGE = 6.0  # the outer half of the roof curves outward this much (a bell shape); 0 = straight cone
 RIM_H = 2.5  # vertical face of the drip edge
 R_EAVE_IN = R_RIM - 3.4  # the hollow under the drip edge reaches out to here
@@ -267,7 +268,7 @@ def mount_plate(z_c: float) -> Manifold:
     """Flat back plate with keyholes, strap slots and two rails that touch the wall (or hug a pole)."""
     z_rim, _ = cover_levels(z_c)
     top = z_rim + RIM_H
-    py0, py1, wall = 46.0, 51.0, 54.0
+    py0, py1, wall = 46.0, 46.0 + PLATE_T, 54.0
     # plate with a sloped top so rain runs off backwards
     plate = prism_yz([(py0, BAND_Z0), (py1, BAND_Z0), (py1, top - 2.5), (py0 + 2.5, top - 0.2), (py0, top)],
                      -PLATE_X, PLATE_X)
@@ -275,6 +276,11 @@ def mount_plate(z_c: float) -> Manifold:
         x0, x1 = sorted((sx * (PLATE_X - 4.0), sx * PLATE_X))
         plate += prism_yz([(py1 - 0.5, BAND_Z0), (wall, BAND_Z0), (wall, top - (wall - py0) - 1),
                            (py1 - 0.5, top - (py1 - py0) - 0.5)], x0, x1)
+    # the strap bridges (between each pair of slots) keep the old 5 mm, as pads on the back with 45 deg ends
+    for zs in STRAPS:
+        z0, z1 = zs - 3.0, zs + 10.0 + 4.5 + 3.0
+        plate += prism_yz([(py1 - 0.5, z0), (py1 + STRAP_PAD, z0 + STRAP_PAD + 0.5), (py1 + STRAP_PAD, z1),
+                           (py1 - 0.5, z1 + STRAP_PAD + 0.5)], -8.0, 8.0)
         x0, x1 = sorted((sx * 12.5, sx * 15.5))  # webs from the body to the plate
         plate += prism_yz([(34.0, BAND_Z0), (py0 + 0.5, BAND_Z0), (py0 + 0.5, top - 0.5), (34.0, top - 0.5)], x0, x1)
     # keyholes for #8 / 4 mm pan-head screws: big hole below, slot above (hang it, then it slides down)
@@ -290,6 +296,8 @@ def mount_plate(z_c: float) -> Manifold:
 
 MARK_Z = 24.0  # alignment marks on the cover, above the grooves
 PLATE_X = 21.0  # half-width of the back plate
+PLATE_T = 3.0  # back plate (was 5.0); the screw heads still stand 9 mm out from the wall
+STRAP_PAD = 2.0  # extra behind the strap bridges, so they stay 5 mm thick
 KEYHOLES = (33.0, 69.0)  # big-hole centres; the slot runs 8 mm up from each
 STRAPS = (14.0, 50.0)  # strap slot bottoms (slots are 10 mm tall)
 
@@ -363,7 +371,7 @@ def make_base(with_bumps: bool = True) -> Manifold:
     # ring top: the cover's bottom edge rests on it (0.27 mm gap); sloped so water runs out of the joint
     ring = revolve([(RING_IN, 0.0), (RING_OUT, 0.0), (RING_OUT, 9.2), (SHOULDER_R, SHOULDER_Z - 0.2),
                     (R_CLEAR, SHOULDER_Z), (R_CLEAR, NECK_TOP),
-                    (NECK_IN, NECK_TOP), (NECK_IN, 9.7), (RING_IN, 8.0)])
+                    (NECK_IN, NECK_TOP), (NECK_IN, 9.7), (RING_IN, 9.7 - (RING_IN - NECK_IN))])  # 45 deg step inside
     parts = [ring]
     # grip ribs on the ring
     for k in range(36):
@@ -375,12 +383,20 @@ def make_base(with_bumps: bool = True) -> Manifold:
         parts.append(rib.rotate([0, 0, a + 90]))
     # grille: bars along y (one of them is the divider line at x = 0), two cross bars, clipped to the ring
     pitch = F.slat + F.slot
-    bars = [box(k * pitch - F.slat / 2, -40, 0, k * pitch + F.slat / 2, 40, SLAT_TOP) for k in range(-11, 12)]
-    bars += [box(-40, yc - F.slat / 2, 0, 40, yc + F.slat / 2, SLAT_TOP) for yc in (-6.0, 17.0)]
-    grille = Manifold.batch_boolean(bars, OpType.Add) ^ Manifold.cylinder(SLAT_TOP, RING_IN + 0.2, -1, SEG)
+    bars = [box(k * pitch - F.slat / 2, -40, 0, k * pitch + F.slat / 2, 40, GRILLE_H) for k in range(-11, 12)]
+    bars += [box(-40, yc - F.slat / 2, 0, 40, yc + F.slat / 2, GRILLE_H) for yc in (-6.0, 17.0)]
+    grille = Manifold.batch_boolean(bars, OpType.Add) ^ Manifold.cylinder(GRILLE_H, RING_IN + 0.2, -1, SEG)
     parts.append(grille)
     # dust sensor holder: four walls from the grille up, ledges at both ends, divider in the middle
     sleeve = box(-SX - W, SY0 - W, 0, SX + W, SY1 + W, SLEEVE_TOP) - box(-SX, SY0, -1, SX, SY1, SLEEVE_TOP + 1)
+    # windows above the sensor's face (less plastic, and a finger gets in to lift the sensor out). Gable tops
+    # print without support; everything below the sensor's face stays closed, so the two air chambers are unchanged.
+    wz0 = PMS_Z + 3.0
+    for xa, xb in ((-SX + 6.0, -DIV - 2.0), (DIV + 2.0, SX - 6.0)):  # back wall, either side of the middle
+        sleeve -= slot_y(xa, xb, wz0, wz0 + 9.0, SY1 - 1, SY1 + W + 1)
+    for sx in (-1, 1):  # both ends
+        sleeve -= slot_y(SY0 + 4.0, SY1 - 4.0, wz0, wz0 + 9.0, -1, 1).rotate([0, 0, 90]).translate(
+            [sx * (SX + W / 2), 0, 0])
     for sx in (-1, 1):  # end ledges with a 45 deg underside
         x_in, x_out = sx * (SX - LEDGE), sx * SX
         parts.append(prism_xz([(x_out, PMS_Z - LEDGE - 2.0), (x_out, PMS_Z), (x_in, PMS_Z), (x_in, PMS_Z - 1.5),
