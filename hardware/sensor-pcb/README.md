@@ -114,6 +114,8 @@ unverified until the test list passes.
 - **First flash:** hold SETUP while plugging in, then write `factory.bin` from `firmware/.pio/build/<env>/` at address 0, or let
   `python3 tools/provision.py --env dev --allow-dev` do it. It erases the board, so a used one loses its identity.
 - **Same as v1:** setup page, browser setup over USB, signed uploads with pinned certificates, light, SETUP button (hold 5 s).
+- **Extra way to set it up:** the ProseFire app over Bluetooth (`docs/USER_FLOW.md` Part 2 C). It is on only while the board waits
+  for setup, and needs the setup password from the sticker. The setup WiFi and USB work as before, with or without it.
 - **Different from v1:** pins and hardware serial (`firmware/src/config.h`), plain PMS5003 (`PMS_MODEL_T=0`), temperature and
   humidity from the SHT40, IDs like `esp32-402719235`, and updates that go back to the old version if the new one can't upload.
 - **Where:** chip-specific code is in `firmware/src/esp32c3/`, its host-tested logic in `firmware/lib/core/src/{sht40,esp32_compat,ota_slots}.*`,
@@ -136,12 +138,25 @@ Stop at the first failure. Use one board until step 6 passes.
 9. **Temperature:** the comparison described above. Also log how much it rises in the first hour.
 10. **Unplug and replug 20 times:** it starts every time, with the same ID and short code.
 11. **Setup:** in the browser over USB and with a phone over the setup WiFi, each with a wrong password first (it must say so).
-12. **Uploads:** readings arrive for an hour with `ssl_err=0`; note `heap_during`. Then set the board up behind a router without
+12. **Setup from the app over Bluetooth** (one iPhone, one phone with Android 12 or newer, one with Android 11 or older):
+    - Set it up with the sticker, and once by typing the setup password. Note the `[ble] on ms=... heap=...` log line: how long the
+      start took and the free memory. The setup page must still open on another phone while Bluetooth is on. Below about 90 KB
+      Bluetooth doesn't start; adjust `kMinHeap` to what you measure.
+    - Wrong setup password (refused), then wrong WiFi password (it must say so, and a second try must work).
+    - No WiFi password, address, setup password or owner code in the serial log. The address shows on `/my`, not on the public map.
+    - Setup page and app at the same time: whoever taps Connect first wins, and the other is told.
+    - Refuse the permission, and switch Bluetooth off: the app says what to do and **Use the setup page instead** works. On
+      Android 11 and older the reason for the location question shows first, and it also says so if location is switched off.
+    - After setup, `[ble] off` appears and a Bluetooth scanner app no longer sees the board. Reset and set up 10 times: free memory after each
+      `[ble] off` must not keep falling.
+    - Walk out of range in the middle, and close the app in the middle: the board can still be set up either way afterwards.
+    - With a v1 kit instead: the app gives up after 15 seconds and offers the setup page.
+13. **Uploads:** readings arrive for an hour with `ssl_err=0`; note `heap_during`. Then set the board up behind a router without
     internet and check that it recovers.
-13. **Updates (dev key):** a signed update installs and is kept after its first upload; an unsigned and a tampered file are refused; an
+14. **Updates (dev key):** a signed update installs and is kept after its first upload; an unsigned and a tampered file are refused; an
     update that can't upload goes back to the old version after 45 minutes, and one that crashes at start goes back at once.
-14. **Packing tool:** `tools/provision.py` flashes, registers and confirms an empty board, and refuses one that already has a code.
-15. **Soak:** several days on home WiFi, like v1 had.
+15. **Packing tool:** `tools/provision.py` flashes, registers and confirms an empty board, and refuses one that already has a code.
+16. **Soak:** several days on home WiFi, like v1 had.
 
 ## Housing changes needed
 The housing branch (`outdoor-housing`) is not changed here. From its current model:
