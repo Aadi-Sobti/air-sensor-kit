@@ -1,7 +1,10 @@
 // M4 firmware: everything in M2 plus signed HTTPS uploads every ~2.5 min and Improv Wi-Fi over USB.
+// Runs on the NodeMCU (ESP8266, v1 kits) and on the custom sensor board (ESP32-C3); chip differences: platform.h.
+#if !defined(ESP32)
 extern "C" {
 #include <user_interface.h>  // struct rst_info (reset reason) for the upload health
 }
+#endif
 #include <Arduino.h>
 #include <time.h>
 
@@ -20,11 +23,15 @@ extern "C" {
 #include "pms_driver.h"
 #include "setup_info.h"
 #include "ota.h"
+#include "platform.h"
 #include "setup_portal.h"
 #include "storage_fs.h"
 #include "upload_payload.h"
 #include "upload_policy.h"
 #include "uploader.h"
+#if defined(ESP32)
+#include "esp32c3/board.h"
+#endif
 
 // Dev-only hooks: weak defaults here, overridden by src/dev/ (which only dev envs compile).
 __attribute__((weak)) void devLogBootDetails() {}
@@ -42,7 +49,15 @@ static DeviceConfig gCfg;
 static core::StateMachine gSm;
 static core::LongPress gFlash;
 static core::PendingReadings gPending;
+#if defined(ESP32)
+static double hwRand01() { return (esp_random() >> 8) / 16777216.0; }  // only spreads upload times, not a secret
+static inline uint32_t chipNumber() { return boardChipNumber(); }
+static inline String resetReason() { return boardReset().name; }
+#else
 static double hwRand01() { return (RANDOM_REG32 >> 8) / 16777216.0; }
+static inline uint32_t chipNumber() { return ESP.getChipId(); }
+static inline String resetReason() { return ESP.getResetReason(); }
+#endif
 static core::UploadPolicy gUpload(hwRand01);
 static uint32_t gUploadsOk = 0, gUploadsFail = 0;
 static std::string gClaimHash;  // waiting to go out in the next upload
@@ -128,6 +143,11 @@ static void closeAverage(uint32_t now) {
     LOGF("[pms] th_n=%u temp_c=%.1f rh=%.1f th_bad=%lu ver=0x%02x err=0x%02x\n", a.climate_samples, a.temp_c, a.rh,
          (unsigned long)gPms->climateRejects(), gPms->last().version, gPms->last().error_code);
   }
+#if defined(ESP32)
+  boardClimate().takeInto(a);  // same fields as the PMS5003T, measured by the on-board SHT40
+  LOGF("[sht] n=%u temp_c=%.1f rh=%.1f err=%lu\n", a.climate_samples, a.temp_c, a.rh,
+       (unsigned long)boardClimate().errors());
+#endif
   if (a.samples == 0) return;  // warm-up or sensor silent: nothing to report
   if (!timeValid()) {
     LOGLN("[pms] reading dropped: clock not synced yet");
@@ -164,8 +184,14 @@ static void maybeUpload(uint32_t now) {
   // Data 13's version byte: collected from the fleet so a later firmware may tell the two models apart by it.
   if (gPms->hasLast()) info.errors.emplace_back("pms_ver", gPms->last().version);
   if (kPmsModel == core::PmsModel::kPms5003T) info.errors.emplace_back("th_bad", gPms->climateRejects());
+#if defined(ESP32)
+  info.errors.emplace_back("sht_err", boardClimate().errors());
+  info.errors.emplace_back("sht_ok", boardClimate().healthy(now) ? 1u : 0u);
+  core::appendResetInfo(info.errors, boardReset().code, boardReset().cause, boardReset().addr);
+#else
   const rst_info* ri = ESP.getResetInfoPtr();
   core::appendResetInfo(info.errors, ri->reason, ri->exccause, ri->epc1);
+#endif
   std::string claimSent = gClaimHash;
   info.claimTokenHash = claimSent;
   bool setupSent = core::attachSetupInfo(info, gCfg.setupInfoPending, gCfg.address, gCfg.zip, gCfg.indoor);
@@ -176,6 +202,9 @@ static void maybeUpload(uint32_t now) {
   gUpload.onResult(r.outcome, millis(), r.retryAfterS);
   if (r.outcome == core::UploadOutcome::kOk) {
     gUploadsOk++;
+#if defined(ESP32)
+    otaUploadSucceeded();  // a new version on trial has proved itself
+#endif
     gPending.clear();
     bool claimDone = !claimSent.empty() && claimSent == gClaimHash;
     if (claimDone) gClaimHash.clear();
@@ -199,8 +228,24 @@ static void maybeUpload(uint32_t now) {
                 (unsigned long)gUploadsOk, (unsigned long)gUploadsFail);
 }
 
+// always_inline: the v1 (ESP8266) image then stays byte-for-byte what it was before the sensor board's port.
+__attribute__((always_inline)) static inline void logBoot(bool fsOk, bool cfgOk) {
+  LOGF("[boot] %s fw=%s env=%s id=%s reset=%s pms=%s\n", PROJECT_NAME, FW_VERSION, FW_ENV, gId.deviceId.c_str(),
+                resetReason().c_str(), core::pmsModelName(kPmsModel));
+  // Never log the secret, setup password, WiFi credentials, or address.
+  LOGF("[identity] %s short_code=%s fs=%s%s config=%s enrolled=%d\n", identityStatusName(gIdStatus),
+                gId.shortCode.empty() ? "(unassigned)" : gId.shortCode.c_str(), fsOk ? "ok" : "FAIL",
+                storageWasFormatted() ? "(formatted)" : "", cfgOk ? "loaded" : lastConfigLoadResult(), gUpload.enrolled() ? 1 : 0);
+}
+
 void setup() {
+#if defined(ESP32)
+  Serial.setTxBufferSize(2048);  // default 256: too small for a WiFi list or several log lines in a row
+#endif
   Serial.begin(SERIAL_BAUD);
+#if defined(ESP32)
+  boardBegin();
+#endif
   Serial.println();  // end any 74880-baud ROM garbage on a fresh line
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, LED_OFF);
@@ -208,22 +253,21 @@ void setup() {
   netBegin();
 
   char idBuf[24];
-  core::formatDeviceId(ESP.getChipId(), idBuf, sizeof idBuf);
+#if defined(ESP32)
+  core::formatEsp32DeviceId(chipNumber(), idBuf, sizeof idBuf);
+#else
+  core::formatDeviceId(chipNumber(), idBuf, sizeof idBuf);
+#endif
   gId.deviceId = idBuf;  // always set, even if storage fails
   bool fsOk = storageBegin();
   gIdStatus = fsOk ? loadOrCreateIdentity(gId) : IdentityStatus::kStorageFailed;
   bool cfgOk = fsOk && loadConfig(gCfg);
   if (fsOk) loadUploadState();
-  LOGF("[boot] %s fw=%s env=%s id=%s reset=%s pms=%s\n", PROJECT_NAME, FW_VERSION, FW_ENV, gId.deviceId.c_str(),
-                ESP.getResetReason().c_str(), core::pmsModelName(kPmsModel));
-  // Never log the secret, setup password, WiFi credentials, or address.
-  LOGF("[identity] %s short_code=%s fs=%s%s config=%s enrolled=%d\n", identityStatusName(gIdStatus),
-                gId.shortCode.empty() ? "(unassigned)" : gId.shortCode.c_str(), fsOk ? "ok" : "FAIL",
-                storageWasFormatted() ? "(formatted)" : "", cfgOk ? "loaded" : lastConfigLoadResult(), gUpload.enrolled() ? 1 : 0);
+  logBoot(fsOk, cfgOk);
   devLogBootDetails();
 
   improvBegin(&gId, onImprovSaved, makeClaimRedirect);
-  portalBegin(&gId, ESP.getChipId(), onPortalSaved);
+  portalBegin(&gId, chipNumber(), onPortalSaved);
   portalSetSavedSsid(gCfg.wifiSsid);
   improvSetSetupInfo([](std::string& ssid, std::string& pw) {
     ssid = portalApSsid();
@@ -238,6 +282,13 @@ void setup() {
     delay(200);
     ESP.restart();  // the setup WiFi name includes the code, so start over with it
   });
+#if defined(ESP32)
+  // The built-in USB can drop out during a restart, so a computer can miss the boot lines: repeat them on request.
+  static bool fsWasOk, cfgWasOk;
+  fsWasOk = fsOk;
+  cfgWasOk = cfgOk;
+  improvSetBootInfo([] { logBoot(fsWasOk, cfgWasOk); });
+#endif
   uploaderBegin();
   otaBegin(gId.deviceId);
 
@@ -246,6 +297,9 @@ void setup() {
   gPms = &driver;
   uint32_t now = millis();
   gPms->begin(now);
+#if defined(ESP32)
+  boardClimate().begin(now);
+#endif
   gLastAverage = now;
   gUpload.begin(now);
 
@@ -259,6 +313,9 @@ void setup() {
 void loop() {
   uint32_t now = millis();
   gPms->poll(now);
+#if defined(ESP32)
+  boardClimate().poll(now);
+#endif
   improvPoll(now, netConnected());
   portalPoll(now);
 
@@ -295,7 +352,7 @@ void loop() {
   if (now - gLastHeartbeat >= kHeartbeatMs) {
     gLastHeartbeat = now;
     LOGF("[hb] uptime_s=%lu heap=%u maxblk=%u state=%s rssi=%d time_ok=%d pending=%u flash_pin=%d\n",
-                  (unsigned long)(now / 1000), ESP.getFreeHeap(), ESP.getMaxFreeBlockSize(), core::stateName(gSm.state()),
+                  (unsigned long)(now / 1000), (unsigned)ESP.getFreeHeap(), (unsigned)platformMaxFreeBlock(), core::stateName(gSm.state()),
                   netRssi(), timeValid() ? 1 : 0, (unsigned)gPending.items().size(), digitalRead(PIN_FLASH_BUTTON));
   }
   delay(5);  // yields to the WiFi stack / watchdog

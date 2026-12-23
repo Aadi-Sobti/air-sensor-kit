@@ -446,7 +446,16 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       checks OK. **Unverified on hardware:** the board itself (not built).
 - [x] 👤 Meter check 2026-12-23: on the current adapter's socket VCC is the far-right contact (founder), matching J1.
 - [ ] 👤 Order 5 boards.
-- [ ] Port the firmware to the ESP32-C3 (list in the README; needs OK for the new build platform). Start once boards are ordered.
+- [x] Firmware port to the ESP32-C3 (founder choices 2026-12-23 in decisions.md): envs `release-sensor-board` and
+      `dev-sensor-board`, same setup page, USB setup, uploads and light as v1, SHT40 driver, signed updates with return to the old
+      version; backend, website, `provision.py`, `ota_publish.py`, release guard and CI know the board.
+      Evidence 2026-12-23: all 6 builds OK; native 115/115, tools 74, web 34 + build, backend 116 + simulator (14 runs, 0 problems); release guard OK for
+      `release` and `release-sensor-board` (1,286,247 B of the 1,900,544 B slot, RAM 42,032 B). The v1 `release` image is byte-for-byte the
+      same as before the port; the 3 v1 bench images only changed the order of their code (checked function by function on `dev`).
+      **Unverified, needs a board:** everything that touches hardware: USB port and restarts, browser setup, setup WiFi, TLS uploads
+      and free memory, dust sensor serial + SET/RESET, SHT40, light and button, updates and going back, `provision.py` flashing.
+- [ ] 👤 Deploy the backend and website before a board's first upload or registration (`esp32-` IDs are refused until then).
+- [ ] 👤 + agent: with the first board, run the firmware checks in the README, then a multi-day soak like v1 had.
 - [ ] 👤 + agent: first-board test list (README), including the temperature offset inside the housing.
 - [ ] Housing: USB-C opening 4 mm left of centre, room for the sensor cable on the right (list in the README).
 - [ ] 👤 Decide #62: use it in kits, and from when.
@@ -462,6 +471,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 
 ## Session log
 <!-- YYYY-MM-DD · what changed · evidence (command/result/log file) · next -->
+- 2026-12-23 · Firmware ported to the custom sensor board (ESP32-C3), compiled and host-tested only: no board exists. the v1 `release` image is byte-for-byte the same as before · 6 builds, native 115, tools 74, web 34, backend 116, release guard OK · next: 👤 order boards; 👤 deploy backend + website; then the README's firmware checks.
 - 2026-12-23 · Custom sensor board r1 designed (`hardware/sensor-pcb/`; founder chose ESP32-C3, SHT40 + plain PMS5003, USB-C, 5 boards) · ERC 0, DRC 0, own checks OK; nothing built or ordered · next: 👤 meter check of the socket pin order, then order.
 - 2026-12-01 · PMS5003T (fw 0.8.0): temperature/humidity from data 11/12 (Plantower spec V1.1), averaged per upload, `temp_c`/`rh`/`pms_model` + 4 count bins in the upload; backend validates + stores (`t`/`h`, health) and `/my` shows °F/°C + humidity (EN/ES); EPA correction unchanged; `dev-pms5003` env for plain sensors; device_sim `--pms-model` · native 101, backend 114, web 34, tools 55, release 545,739 B (+1,612) / RAM +76 B, guard OK · price unverified (supplier pages blocked) · next: founder orders PMS5003T, bench test (hardware-test skill).
 - 2026-11-24 · Soak ended early (founder): ~58.7 h on 0.7.5, 1,376 uploads with no gaps, heap 36.1–36.6 KB, 0 sensor errors, 1 unexplained reboot then 46.4 h up · FUTURE: Fire Watch data sources (#14) + Home Beacon option · next: founder M10 approvals + user tests.

@@ -1,4 +1,5 @@
-// Signed HTTPS uploads to /api/v1/ingest (BearSSL, pinned roots, NTP-synced clock).
+// Signed HTTPS uploads to /api/v1/ingest (pinned roots, NTP-synced clock). ESP8266: uploader.cpp (BearSSL); custom
+// sensor board: esp32c3/uploader.cpp (mbedTLS).
 #pragma once
 #include <string>
 
@@ -16,8 +17,10 @@ struct UploadResult {
 };
 
 void uploaderBegin();
+#if !defined(ESP32)
 namespace BearSSL { class X509List; }
 // The pinned root CAs (parsed once), shared with OTA downloads.
 BearSSL::X509List* pinnedTrust();
+#endif
 UploadResult uploadNow(const std::string& deviceId, const std::string& secretHex, bool sendEnrollSecret,
                        const std::string& body);

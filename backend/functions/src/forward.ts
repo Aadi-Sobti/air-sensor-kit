@@ -19,6 +19,7 @@
 //  - airrohr also sends its MAC (X-MAC-ID), WiFi signal and timing fields; we send none of them (not needed).
 // Madavi publishes no terms, data license or retention policy (checked 2026-11-30): data sent there is public by
 // chip ID and can't be deleted by us. That is why it is opt-in per device until the founder turns it on for all.
+import { isDeviceId } from "./lib/deviceId";
 import { logEvent, logWarn } from "./lib/redact";
 import { Reading } from "./lib/payload";
 
@@ -42,7 +43,7 @@ export interface MadaviSetting { all: boolean; devices: Set<string> }
 export function parseMadaviSetting(raw: string | undefined): MadaviSetting {
   const v = (raw ?? "").trim();
   if (v === "all") return { all: true, devices: new Set() };
-  const ids = v.split(",").map((x) => x.trim()).filter((x) => /^esp8266-\d{1,10}$/.test(x));
+  const ids = v.split(",").map((x) => x.trim()).filter(isDeviceId);
   return { all: false, devices: new Set(ids) };
 }
 

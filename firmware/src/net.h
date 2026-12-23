@@ -27,3 +27,8 @@ bool netTesting();
 // While a phone uses the setup WiFi, stop retrying an unreachable saved network: the search makes the radio leave
 // the setup channel and the phone drops (core::portal::pauseSavedWifi decides). A working connection is kept.
 void netSetSavedWifiPaused(bool paused);                    // a credential test (Improv or portal) is running
+#if defined(ESP32)
+// Call before a WiFi scan: the ESP32 refuses to scan while it is trying to connect, for example when the saved network
+// is out of reach after a move. Stops that attempt; netApply() resumes it within a minute.
+void netPrepareScan();
+#endif

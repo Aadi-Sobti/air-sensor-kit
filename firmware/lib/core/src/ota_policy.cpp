@@ -117,7 +117,7 @@ bool parseOtaManifest(const std::string& json, OtaManifest& out) {
       if (!r.str(v)) return false;
       (key == "version" ? m.version : key == "path" ? m.path : m.stage) = v;
     } else if (key == "size") {
-      if (!r.num(n) || n < 1 || n > 1044464) return false;
+      if (!r.num(n) || n < 1 || n > kOtaMaxImage) return false;
       m.size = static_cast<uint32_t>(n);
     } else if (key == "canary_percent") {
       if (!r.num(n) || n < 0 || n > 100) return false;

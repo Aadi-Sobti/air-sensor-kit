@@ -2,15 +2,20 @@
 #include "../log.h"
 
 #include <Arduino.h>
-#include <ESP8266WebServer.h>
 
 void devLogBootDetails() {
+#if defined(ESP32)
+  LOGF("[dev] core=%s sdk=%s flash=%lu cpu_mhz=%lu sketch=%lu slot=%lu\n", ESP.getCoreVersion(), ESP.getSdkVersion(),
+       (unsigned long)ESP.getFlashChipSize(), (unsigned long)ESP.getCpuFreqMHz(), (unsigned long)ESP.getSketchSize(),
+       (unsigned long)ESP.getFreeSketchSpace());
+#else
   LOGF("[dev] core=%s sdk=%s flash=%u cpu_mhz=%u sketch=%u free_sketch=%u\n",
                 ESP.getCoreVersion().c_str(), ESP.getSdkVersion(), ESP.getFlashChipRealSize(),
                 ESP.getCpuFreqMHz(), ESP.getSketchSize(), ESP.getFreeSketchSpace());
+#endif
 }
 
-void devLogPortalRequest(ESP8266WebServer& server) {
+void devLogPortalRequest(SetupWebServer& server) {
   static uint8_t logged = 0;
   if (logged >= 60) return;
   logged++;

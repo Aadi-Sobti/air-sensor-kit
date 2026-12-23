@@ -95,3 +95,55 @@ def test_refuses_a_key_the_firmware_does_not_know(tmp_path, key):
     m = op.build(fake_bin(tmp_path), "0.7.1", key, "all", 0, [], tmp_path / "o", "p",
                  device_public_pem=op.public_from_private(key))
     assert m["stage"] == "all"
+
+
+# ---- Custom sensor board (ESP32-C3): other signature format, own folder ----
+
+def fake_c3_bin(tmp_path, version="0.8.1", chip_id=5):
+    b = tmp_path / "c3.bin"
+    b.write_bytes(b"\xe9" + b"\0" * 11 + bytes([chip_id, 0]) + b"\0" * 18 + b"\x32\x54\xcd\xab" + b"\0" * 60
+                  + f"fw={version}".encode() + b"\x22" * 1000)
+    return b
+
+
+def test_sensor_board_image_layout_and_manifest(tmp_path, key):
+    out = tmp_path / "out"
+    m = op.build(fake_c3_bin(tmp_path), "0.8.1", key, "bench", 0, ["esp32-402719235"], out, "prosefire-sensor-board",
+                 chip="esp32c3")
+    img = (out / "prosefire-sensor-board-0.8.1.bin.signed").read_bytes()
+    raw = fake_c3_bin(tmp_path).read_bytes()
+    assert img[:len(raw)] == raw and len(img) == len(raw) + 512 and img[-256:] == b"\0" * 256
+    assert m["path"] == "/fw/esp32c3/prosefire-sensor-board-0.8.1.bin.signed" and m["size"] == len(img)
+    pub = op.public_from_private(key)
+    assert op.verify_signed(img, pub, "esp32c3")
+    for at in (50, len(raw) + 10):  # firmware or signature changed
+        bad = bytearray(img)
+        bad[at] ^= 1
+        assert not op.verify_signed(bytes(bad), pub, "esp32c3")
+
+
+def test_each_chip_only_gets_its_own_firmware(tmp_path, key):
+    with pytest.raises(SystemExit):
+        op.build(fake_c3_bin(tmp_path), "0.8.1", key, "all", 0, [], tmp_path / "o", "p")
+    with pytest.raises(SystemExit):
+        op.build(fake_bin(tmp_path, "0.8.1"), "0.8.1", key, "all", 0, [], tmp_path / "o", "p", chip="esp32c3")
+    with pytest.raises(SystemExit):  # another ESP32 type
+        op.build(fake_c3_bin(tmp_path, chip_id=9), "0.8.1", key, "all", 0, [], tmp_path / "o", "p", chip="esp32c3")
+    assert not (tmp_path / "o").exists()
+
+
+def test_sensor_board_cli_guards(tmp_path):
+    with pytest.raises(SystemExit, match="esp32-"):
+        op.main(["--env", "dev-sensor-board", "--stage", "bench", "--bench", "esp8266-11001626"])
+    with pytest.raises(SystemExit, match="esp8266-"):
+        op.main(["--env", "dev", "--stage", "bench", "--bench", "esp32-1"])
+    with pytest.raises(SystemExit, match="dev key"):
+        op.main(["--env", "release-sensor-board", "--stage", "all", "--key", str(tmp_path / "ota-dev-private.pem")])
+
+
+def test_slot_size_matches_the_partition_table_and_firmware():
+    csv = (op.ROOT / "firmware" / "partitions_sensor_board.csv").read_text()
+    slots = [ln.split(",")[4].strip() for ln in csv.splitlines() if ln.startswith("app")]
+    assert [int(s, 0) for s in slots] == [op.SLOT_SIZE] * 2
+    h = (op.ROOT / "firmware/lib/core/src/ota_slots.h").read_text()
+    assert "kSlotSize = 0x1D0000" in h and "kSlotSignatureBlock = 512" in h and op.SLOT_SIZE == 0x1D0000

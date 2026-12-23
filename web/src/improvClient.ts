@@ -64,7 +64,7 @@ export class ImprovClient {
     await this.t.write(new TextEncoder().encode("\nPFCMD NEWCLAIM\n"));
     const end = Date.now() + ms;
     while (Date.now() < end && !this.closed) {
-      const hit = this.lines.map((l) => l.match(/^\[claim\] d=(esp8266-\d{1,10}) t=([0-9a-f]{32})$/)).find(Boolean);
+      const hit = this.lines.map((l) => l.match(/^\[claim\] d=(esp(?:8266|32)-\d{1,10}) t=([0-9a-f]{32})$/)).find(Boolean);
       if (hit) return { d: hit[1], t: hit[2] };
       await new Promise<void>((res) => {
         const timer = setTimeout(res, 100);
@@ -152,7 +152,7 @@ export function claimPathFromRedirect(redirect: string): string | null {
   if (i < 0) return null;
   const p = new URLSearchParams(redirect.slice(i + 1));
   const d = p.get("d") ?? "", t = p.get("t") ?? "";
-  if (!/^esp8266-\d{1,10}$/.test(d) || !/^[0-9a-f]{32}$/.test(t)) return null;
+  if (!/^esp(?:8266|32)-\d{1,10}$/.test(d) || !/^[0-9a-f]{32}$/.test(t)) return null;
   return `/claim#d=${d}&t=${t}`;
 }
 
@@ -160,5 +160,5 @@ export function claimPathFromRedirect(redirect: string): string | null {
 export function parseClaimFragment(hash: string): { d: string; t: string } | null {
   const p = new URLSearchParams(hash.replace(/^#/, ""));
   const d = p.get("d") ?? "", t = (p.get("t") ?? "").toLowerCase();
-  return /^esp8266-\d{1,10}$/.test(d) && /^[0-9a-f]{32}$/.test(t) ? { d, t } : null;
+  return /^esp(?:8266|32)-\d{1,10}$/.test(d) && /^[0-9a-f]{32}$/.test(t) ? { d, t } : null;
 }

@@ -99,6 +99,8 @@ describe("short codes", () => {
     assert.equal(fallbackShortCode(4294967295), "D38WA5");
     assert.equal(shortCodeFor("esp8266-11001626"), "FDK7NA");
     assert.equal(shortCodeFor("esp8266-11001626", "K7Q2MX"), "K7Q2MX");
+    assert.equal(shortCodeFor("esp32-11001626"), "FDK7NA"); // custom sensor board: same number, same code
+    assert.equal(shortCodeFor("esp32-4294967295"), fallbackShortCode(4294967295));
   });
 });
 

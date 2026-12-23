@@ -3,7 +3,7 @@
 #include <string>
 
 struct Identity {
-  std::string deviceId;       // esp8266-<chipid>; always set, even if storage fails
+  std::string deviceId;       // esp8266-<chipid> or esp32-<number>; always set, even if storage fails
   std::string secretHex;      // 32 random bytes (HMAC key for uploads, enrolled on first upload)
   std::string setupPassword;  // WPA2 password for the setup AP + QR sticker
   std::string shortCode;      // assigned by the factory tool (M9); empty until then

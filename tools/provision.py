@@ -5,7 +5,10 @@
   python3 tools/provision.py --port /dev/cu.usbserial-XXXX
   python3 tools/provision.py --port ... --no-flash   # reprint: same board, NEW owner code (the old one stops working)
 
-Per board: detect it (USB chips CH340 0x1A86, FTDI 0x0403, CP210x 0x10C4) -> check the flash size -> erase + flash the
+Board types are told apart by their USB vendor ID: NodeMCU (USB chips CH340 0x1A86, FTDI 0x0403, CP210x 0x10C4) = v1
+kits; Espressif 0x303A = the custom sensor board, whose ESP32-C3 has USB built in (NOT TESTED: no board exists yet).
+
+Per board: detect it -> check the flash size -> erase + flash the
 firmware (esptool) -> read its chip ID + setup WiFi password over USB -> register it (POST /api/v1/factory/register
 with this laptop's station key) -> send the short code to the board and confirm it after the restart -> write the
 two labels (SETUP + OWNER) as a PDF -> log one CSV line. A label is never made for a board whose registration or
@@ -42,18 +45,40 @@ import labels  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "tools" / "out"
-USB_VIDS = {0x1A86: "CH340", 0x0403: "FTDI", 0x10C4: "CP210x"}
-MIN_FLASH_MB = 4  # the firmware's 4m1m layout (platformio.ini)
+USB_VIDS = {0x1A86: "CH340", 0x0403: "FTDI", 0x10C4: "CP210x", 0x303A: "ESP32-C3 built-in USB"}
+MIN_FLASH_MB = 4  # both boards' flash layouts (platformio.ini)
+
+
+@dataclass(frozen=True)
+class BoardType:
+    name: str
+    chip: str  # esptool --chip
+    env_suffix: str  # PlatformIO env = "release" or "dev" + this
+    image: str  # the file in the env's build folder that goes to address 0
+    id_prefix: str
+    builtin_usb: bool = False  # the USB port can vanish for a moment while the board restarts
+
+    def env(self, kind: str) -> str:
+        return kind + self.env_suffix
+
+
+NODEMCU = BoardType("NodeMCU", "esp8266", "", "firmware.bin", "esp8266-")
+SENSOR_BOARD = BoardType("custom sensor board", "esp32c3", "-sensor-board", "factory.bin", "esp32-", builtin_usb=True)
+SENSOR_BOARD_VID = 0x303A
 GREEN, RED, RESET = "\033[1;32m", "\033[1;31m", "\033[0m"
 
-BOOT_RE = re.compile(r"\[boot\] \S+ fw=(\d+\.\d+\.\d+) env=(\w+) id=(esp8266-\d+)")
-IDENTITY_RE = re.compile(r"\[identity\] (\w+) short_code=(\S+)[^\n]*?(?:enrolled=(\d))?\r?\n")
+BOOT_RE = re.compile(r"\[boot\] \S+ fw=(\d+\.\d+\.\d+) env=(\w+) id=(esp(?:8266|32)-\d+)")
+IDENTITY_RE = re.compile(r"\[identity\] ([^\n]+?) short_code=(\S+)[^\n]*?(?:enrolled=(\d))?\r?\n")
 SETUPINFO_RE = re.compile(r"\[setupinfo\] ap_ssid=(\S+) ap_password=(\S+)\r?\n")  # full line only (see setup_info.py)
 SAVED_RE = re.compile(r"\[factory\] short_code=([A-Z0-9]{6}) saved=([01])")
 
 
 class Fail(Exception):
     """A step failed: the board is set aside and nothing is printed."""
+
+
+class PortLost(Fail):
+    """The board's USB port vanished and didn't come back, so nothing is known about the board."""
 
 
 @dataclass
@@ -79,10 +104,16 @@ def find_ports() -> list[tuple[str, str]]:
     return [(p.device, USB_VIDS[p.vid]) for p in serial.tools.list_ports.comports() if p.vid in USB_VIDS]
 
 
+def board_type(port: str) -> BoardType:
+    """By USB vendor ID. An unknown port counts as a NodeMCU; esptool refuses to flash if the chip doesn't match."""
+    vids = {p.device: p.vid for p in serial.tools.list_ports.comports()}
+    return SENSOR_BOARD if vids.get(port) == SENSOR_BOARD_VID else NODEMCU
+
+
 # ---- Steps that touch hardware or the network (replaced by fakes in tests) ----
 
-def esptool(port: str, *args: str, timeout: float = 180) -> str:
-    cmd = [sys.executable, "-m", "esptool", "--chip", "esp8266", "--port", port, "--baud", "115200", *args]
+def esptool(port: str, *args: str, timeout: float = 180, chip: str = "esp8266") -> str:
+    cmd = [sys.executable, "-m", "esptool", "--chip", chip, "--port", port, "--baud", "115200", *args]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     if r.returncode != 0:
         tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
@@ -91,15 +122,20 @@ def esptool(port: str, *args: str, timeout: float = 180) -> str:
     return r.stdout
 
 
-def flash_size_mb(port: str) -> int:
-    out = esptool(port, "flash-id", timeout=60)
+def flash_size_mb(port: str, chip: str = "esp8266") -> int:
+    out = esptool(port, "flash-id", timeout=60, chip=chip)
     m = re.search(r"Detected flash size:\s*(\d+)\s*MB", out)
     if not m:
         raise Fail("couldn't read the flash size")
     return int(m.group(1))
 
 
-def flash(port: str, firmware: Path) -> None:
+def flash(port: str, firmware: Path, chip: str = "esp8266") -> None:
+    if chip != "esp8266":
+        # Erase and write in one go: between two runs, the ESP32-C3 would restart over and over with an empty flash,
+        # and its USB port with it.
+        esptool(port, "write-flash", "--erase-all", "0x0", str(firmware), chip=chip)
+        return
     esptool(port, "erase-flash")  # fresh identity: new secret + setup password on first boot
     esptool(port, "write-flash", "0x0", str(firmware))  # esptool verifies what it wrote
 
@@ -107,8 +143,13 @@ def flash(port: str, firmware: Path) -> None:
 class SerialBoard:
     """Line protocol with the firmware over USB (firmware rules "Identity and factory mode")."""
 
-    def __init__(self, port: str):
-        self.s = serial.serial_for_url(port, baudrate=115200, timeout=0.2, do_not_open=True)
+    def __init__(self, port: str, builtin_usb: bool = False):
+        self.port = port
+        self.builtin_usb = builtin_usb
+        self._open()
+
+    def _open(self) -> None:
+        self.s = serial.serial_for_url(self.port, baudrate=115200, timeout=0.2, do_not_open=True)
         self.s.dtr = False
         self.s.rts = False
         self.s.open()
@@ -116,6 +157,21 @@ class SerialBoard:
 
     def close(self) -> None:
         self.s.close()
+
+    def _reopen(self, end: float) -> None:
+        """Built-in USB only: the port can vanish while the board restarts; wait for it to come back."""
+        try:
+            self.s.close()
+        except (serial.SerialException, OSError):
+            pass
+        while True:
+            time.sleep(0.2)
+            try:
+                self._open()
+                return
+            except (serial.SerialException, OSError):
+                if time.monotonic() >= end:
+                    raise PortLost("the board's USB port didn't come back after a restart") from None
 
     def reset(self) -> None:
         self.s.rts = True  # EN low (NodeMCU auto-reset circuit), GPIO0 high = normal boot
@@ -131,10 +187,16 @@ class SerialBoard:
         end = time.monotonic() + seconds
         next_send = time.monotonic()
         while time.monotonic() < end:
-            if resend and time.monotonic() >= next_send:
-                self.send(resend)
-                next_send = time.monotonic() + 3
-            self.buf += self.s.read(self.s.in_waiting or 1).decode("utf-8", "replace")
+            try:
+                if resend and time.monotonic() >= next_send:
+                    self.send(resend)
+                    next_send = time.monotonic() + 3
+                self.buf += self.s.read(self.s.in_waiting or 1).decode("utf-8", "replace")
+            except (serial.SerialException, OSError):
+                if not self.builtin_usb:
+                    raise
+                self._reopen(end)
+                next_send = time.monotonic()
             m = pattern.search(self.buf)
             if m:
                 self.buf = self.buf[m.end():]
@@ -168,12 +230,19 @@ def register(site: str, key: str, device_id: str, fw: str, reprovision: bool = F
 
 # ---- The flow ----
 
-def check_not_in_use(board, reprovision: bool) -> None:
+def boot_command(bt: BoardType) -> str | None:
+    """Built-in USB can miss the boot lines, so ask the board to repeat them. The NodeMCU's USB chip never does."""
+    return "PFCMD BOOTINFO" if bt.builtin_usb else None
+
+
+def check_not_in_use(board, reprovision: bool, resend: str | None = None) -> None:
     """Before erasing anything: a board that already has a code or has uploaded belongs to a kit or a home. Erasing it
     would give it a new identity the server doesn't know, so the owner's sensor would stop working."""
     board.reset()
     try:
-        ident = board.wait(IDENTITY_RE, 8)
+        ident = board.wait(IDENTITY_RE, 8, resend=resend)
+    except PortLost:
+        raise  # it may be in use: never go on to erase it
     except Fail:
         return  # blank board or other firmware: nothing to protect
     assigned = ident.group(2) != "(unassigned)"
@@ -182,8 +251,10 @@ def check_not_in_use(board, reprovision: bool) -> None:
                    "Set it aside for the founder.")
 
 
-def check_firmware_file(firmware: Path, allow_dev: bool) -> None:
+def check_firmware_file(firmware: Path, allow_dev: bool, bt: BoardType = NODEMCU) -> None:
     """Kits get release firmware only: the same checks CI runs on the release build."""
+    if bt is SENSOR_BOARD and firmware.read_bytes()[0x8000:0x8002] != b"\xaa\x50":  # partition table marker
+        raise Fail("this board needs factory.bin (firmware.bin alone has no start-up code)")
     if allow_dev:
         return
     problems = check_release.scan_file(firmware, check_release.BIN_FORBIDDEN)
@@ -195,16 +266,20 @@ def check_firmware_file(firmware: Path, allow_dev: bool) -> None:
 
 
 def provision(port: str, *, firmware: Path | None, site: str, key: str, row: int, out: Path, allow_dev: bool = False,
-              reprovision: bool = False, board_factory=SerialBoard, flash_fn=flash, size_fn=flash_size_mb,
+              reprovision: bool = False, bt: BoardType = NODEMCU, board_factory=None, flash_fn=None, size_fn=None,
               register_fn=register, say=print) -> Result:
+    board_factory = board_factory or (lambda p: SerialBoard(p, bt.builtin_usb))
+    flash_fn = flash_fn or (lambda p, f: flash(p, f, bt.chip))
+    size_fn = size_fn or (lambda p: flash_size_mb(p, bt.chip))
+    ask_boot = boot_command(bt)
     res = Result(port=port)
     board = None
     try:
         if firmware:
-            check_firmware_file(firmware, allow_dev)
+            check_firmware_file(firmware, allow_dev, bt)
             pre = board_factory(port)
             try:
-                check_not_in_use(pre, reprovision)
+                check_not_in_use(pre, reprovision, ask_boot)
             finally:
                 pre.close()
             say(f"[{port}] checking the board")
@@ -215,11 +290,13 @@ def provision(port: str, *, firmware: Path | None, site: str, key: str, row: int
             res.steps.append("flashed")
         board = board_factory(port)
         board.reset()
-        boot = board.wait(BOOT_RE, 25)
+        boot = board.wait(BOOT_RE, 25, resend=ask_boot)
         res.fw, env, res.device_id = boot.group(1), boot.group(2), boot.group(3)
+        if not res.device_id.startswith(bt.id_prefix):
+            raise Fail(f"unexpected sensor ID {res.device_id} for a {bt.name}")
         if env != "release" and not allow_dev:
             raise Fail(f"the board runs a {env} build; kits must have release firmware (or use --allow-dev for tests)")
-        ident = board.wait(IDENTITY_RE, 25)
+        ident = board.wait(IDENTITY_RE, 25, resend=ask_boot)
         if not firmware and not reprovision and ident.group(3) == "1":
             raise Fail("this board has already sent readings from a home; set it aside for the founder")
         board.wait(SETUPINFO_RE, 15, resend="PFCMD SETUPINFO")  # proves the factory command channel works
@@ -232,8 +309,8 @@ def provision(port: str, *, firmware: Path | None, site: str, key: str, row: int
         if saved.group(1) != res.short_code or saved.group(2) != "1":
             raise Fail("the board couldn't save its code")
         # Confirm from the restart: the code must come back from the board's own storage.
-        board.wait(BOOT_RE, 25)
-        ident = board.wait(IDENTITY_RE, 25)
+        board.wait(BOOT_RE, 25, resend=ask_boot)
+        ident = board.wait(IDENTITY_RE, 25, resend=ask_boot)
         if ident.group(2) != res.short_code:
             raise Fail(f"the board reports code {ident.group(2)} after restart, expected {res.short_code}")
         info = board.wait(SETUPINFO_RE, 15, resend="PFCMD SETUPINFO")
@@ -293,12 +370,6 @@ def main(argv=None) -> int:
         return 2
     key = key_path.read_text().strip()
     site = args.site or config_value("SITE_URL")
-    firmware = None
-    if not args.no_flash:
-        firmware = Path(args.firmware) if args.firmware else ROOT / "firmware" / ".pio" / "build" / args.env / "firmware.bin"
-        if not firmware.exists():
-            print(f"Firmware not found: {firmware}. Build it first: pio run -d firmware -e {args.env}")
-            return 2
     if args.env == "dev" and not args.allow_dev:
         print("Dev firmware is for tests only. Add --allow-dev if that's what you want.")
         return 2
@@ -309,6 +380,18 @@ def main(argv=None) -> int:
     if not ports:
         print("No board found. Use a data cable (some cables only charge) and check the board's light is on.")
         return 2
+    types = {p: board_type(p) for p in ports}
+    images: dict[str, Path | None] = {p: None for p in ports}
+    if not args.no_flash:
+        if args.firmware and len(set(types.values())) > 1:
+            print("--firmware is one file, but two different kinds of board are plugged in. Use --port.")
+            return 2
+        for p, bt in types.items():
+            env = bt.env(args.env)
+            images[p] = Path(args.firmware) if args.firmware else ROOT / "firmware/.pio/build" / env / bt.image
+            if not images[p].exists():
+                print(f"Firmware not found: {images[p]}. Build it first: pio run -d firmware -e {env}")
+                return 2
     out = Path(args.out)
     lock = threading.Lock()
 
@@ -319,7 +402,7 @@ def main(argv=None) -> int:
     results: list[Result] = []
 
     def work(port: str, row: int) -> None:
-        r = provision(port, firmware=firmware, site=site, key=key, row=row, out=out, say=say, allow_dev=args.allow_dev,
+        r = provision(port, firmware=images[port], bt=types[port], site=site, key=key, row=row, out=out, say=say, allow_dev=args.allow_dev,
                       reprovision=args.reprovision)
         with lock:
             results.append(r)
