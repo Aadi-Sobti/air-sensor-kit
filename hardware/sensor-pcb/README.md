@@ -146,7 +146,8 @@ Stop at the first failure. Use one board until step 6 passes.
     - No WiFi password, address, setup password or owner code in the serial log. The address shows on `/my`, not on the public map.
     - Setup page and app at the same time: whoever taps Connect first wins, and the other is told.
     - Refuse the permission, and switch Bluetooth off: the app says what to do and **Use the setup page instead** works. On
-      Android 11 and older the reason for the location question shows first, and it also says so if location is switched off.
+      Android 11 and older the reason for the location question shows first, refusing goes straight to the setup page, and it says so if
+      location is switched off. Android 12 and newer must never ask for location.
     - After setup, `[ble] off` appears and a Bluetooth scanner app no longer sees the board. Reset and set up 10 times: free memory after each
       `[ble] off` must not keep falling.
     - Walk out of range in the middle, and close the app in the middle: the board can still be set up either way afterwards.

@@ -48,7 +48,7 @@ An extra choice for people who already have the app. A and B always work without
 
 - If the app can't find the sensor, or you don't want to allow Bluetooth: tap **Use the setup page instead** (that is B).
 - On Android 11 and older the phone asks for *location*, because those versions only allow looking for Bluetooth devices
-  with it. The app says so first, and doesn't read or save your location.
+  with it. The app says so first, and doesn't read or save your location. If you say no, it goes to B.
 - Bluetooth is on only while the sensor waits for setup. Someone nearby without the sticker's password can't set it up.
 
 ### Part 3: Done
