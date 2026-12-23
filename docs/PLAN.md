@@ -30,6 +30,8 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] 👤 Until the bench board has a PMS5003T, flash it with `pio run -d firmware -e dev-pms5003 -t upload --upload-port <port>` and don’t
       OTA it the 0.8.0 release (built for the T model): a plain PMS5003 would send wrong temperature/humidity.
 - [x] ~~Pick the v1 humidity part~~: decided 2026-12-01 (PMS5003T).
+- [ ] 👤 Custom sensor board: do the 5-minute meter check on the current adapter (`hardware/sensor-pcb/README.md`, "Before
+      ordering"), then order 5 boards at JLCPCB with the steps there (≈ $105-125 delivered, estimate). Doesn't block v1.
 - [ ] 👤 Madavi: look at the test sensor's graph (link in decisions.md, 2026-11-30) and decide when to switch to "all"
       (pre-"all" checklist in M8).
 
@@ -438,6 +440,16 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] 👤 Firebase console: register the iOS/Android/web apps for Cloud Messaging; Apple Developer account + APNs key.
 - [ ] 👤 Print the new housing and do the physical checks (fit, drop, strap pull, rain); bench test a PMS5003T.
 
+### Side project: custom sensor board (founder request 2026-12-23; does not block v1)
+- [x] Design r1 in `hardware/sensor-pcb/`: ESP32-C3 + SHT40 + dust-sensor socket + USB-C, 31 × 58 mm, JLCPCB files, README.
+      Evidence 2026-12-23: `build.py` → ERC 0 violations, DRC 0 violations / 0 unconnected / 0 schematic mismatches, own
+      checks OK. **Unverified on hardware:** everything, including the socket's pin order with a real cable.
+- [ ] 👤 Meter check, then order 5 boards.
+- [ ] Port the firmware to the ESP32-C3 (list in the README; needs OK for the new build platform). Start once boards are ordered.
+- [ ] 👤 + agent: first-board test list (README), including the temperature offset inside the housing.
+- [ ] Housing: USB-C opening 4 mm left of centre, room for the sensor cable on the right (list in the README).
+- [ ] 👤 Decide #62: use it in kits, and from when.
+
 ### M11 Launch readiness (all 👤)
 - [ ] Prod project + budget alerts · privacy policy · production OTA signing key created and backed up offline ·
       deploy approval · label printer · kit cost sheet.
@@ -449,6 +461,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 
 ## Session log
 <!-- YYYY-MM-DD · what changed · evidence (command/result/log file) · next -->
+- 2026-12-23 · Custom sensor board r1 designed (`hardware/sensor-pcb/`; founder chose ESP32-C3, SHT40 + plain PMS5003, USB-C, 5 boards) · ERC 0, DRC 0, own checks OK; nothing built or ordered · next: 👤 meter check of the socket pin order, then order.
 - 2026-12-01 · PMS5003T (fw 0.8.0): temperature/humidity from data 11/12 (Plantower spec V1.1), averaged per upload, `temp_c`/`rh`/`pms_model` + 4 count bins in the upload; backend validates + stores (`t`/`h`, health) and `/my` shows °F/°C + humidity (EN/ES); EPA correction unchanged; `dev-pms5003` env for plain sensors; device_sim `--pms-model` · native 101, backend 114, web 34, tools 55, release 545,739 B (+1,612) / RAM +76 B, guard OK · price unverified (supplier pages blocked) · next: founder orders PMS5003T, bench test (hardware-test skill).
 - 2026-11-24 · Soak ended early (founder): ~58.7 h on 0.7.5, 1,376 uploads with no gaps, heap 36.1–36.6 KB, 0 sensor errors, 1 unexplained reboot then 46.4 h up · FUTURE: Fire Watch data sources (#14) + Home Beacon option · next: founder M10 approvals + user tests.
 - 2026-11-24 · fw 0.7.6: reset reason (+ crash cause/address) in upload health; test caught that the backend rejects digits in error keys (`reset_epc1` → `reset_addr`) · native 92, backend 102, release 544,127 B, guard OK · next: OTA to the bench board when it's plugged in, read `reset_reason` from dev.
