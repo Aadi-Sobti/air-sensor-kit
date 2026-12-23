@@ -58,6 +58,8 @@ def project_files():
         libs = sorted({p[key].split(":")[0] for p in C.PARTS if p[key]})
         with open(os.path.join(HERE, kind + "-lib-table"), "w") as f:
             f.write("(%s_lib_table\n  (version 7)\n" % kind)
+            if kind == "fp":
+                f.write('  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.pretty")(options "")(descr ""))\n' % (NAME, NAME))
             for s in libs:
                 f.write('  (lib (name "%s")(type "KiCad")(uri "${%s}/%s.%s")(options "")(descr ""))\n' % (s, var, s, ext))
             f.write(")\n")
@@ -284,6 +286,18 @@ def freeroute(b):
         os.remove(f)
 
 
+def tooling_holes(b):
+    """JLCPCB drills two holes for its assembly fixture; placed here so it doesn't pick the temperature sensor's corner."""
+    for i, (x, y) in enumerate(C.TOOLING_HOLES, 1):
+        fp = pcbnew.FootprintLoad(os.path.join(HERE, NAME + ".pretty"), "ToolingHole_1.152mm")
+        fp.SetFPID(pcbnew.LIB_ID(NAME, "ToolingHole_1.152mm"))
+        fp.SetReference("H%d" % i)
+        fp.Reference().SetVisible(False)
+        fp.Value().SetVisible(False)
+        fp.SetPosition(pt(x, y))
+        b.Add(fp)
+
+
 def stitch(b):
     """Tie the two ground pours together with vias on a 4 mm grid wherever there is room."""
     boxes = []
@@ -418,6 +432,7 @@ def main():
                  "F.Cu,F.Mask,F.SilkS,F.Fab,F.CrtYd,Edge.Cuts", "-o", path("-place.svg"), path(".kicad_pcb")]])))
         return 0
     freeroute(b)
+    tooling_holes(b)
     stitch(b)
     pour(b, pcbnew.F_Cu)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())

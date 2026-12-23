@@ -99,8 +99,10 @@ The WROOM-02 is accepted on the cheaper Economic line.
 
 ## Ordering at JLCPCB (the founder does this)
 1. The meter check above is done; repeat it only if the adapter or cable changes.
-2. Upload [`jlcpcb/sensor-board-gerbers.zip`](jlcpcb/sensor-board-gerbers.zip). 2 layers, 1.6 mm, quantity 5; leave the rest at the defaults.
-3. Turn on **PCB Assembly**: Economic, top side, 5 boards, and **Confirm Parts Placement: yes**.
+2. Upload [`jlcpcb/sensor-board-gerbers.zip`](jlcpcb/sensor-board-gerbers.zip). 2 layers, 1.6 mm, quantity 5.
+   Surface finish: **LeadFree HASL** (about $1 more; the default OSP isn't meant for bare contacts like the test pads). Leave the rest at the defaults.
+3. Turn on **PCB Assembly**: Economic, top side, 5 boards. **Tooling holes: Added by Customer** (they're in the
+   design, away from the temperature sensor's tracks). **Confirm Parts Placement: yes**, and tick "Do not confirm automatically".
 4. Upload `sensor-board-bom.csv` and `sensor-board-cpl.csv`. All 17 part types should be found and in stock.
 5. In the placement preview, compare with the picture above. U3, U4, J1 and J2 are already corrected for JLCPCB's own
    footprints, but nobody has seen the real preview. Check U1 (antenna at the top edge), J1 (opening to the right), J2

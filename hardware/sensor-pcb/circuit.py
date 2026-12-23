@@ -130,6 +130,8 @@ ISLAND_ZONE = (19.0, 47.2, W, H)        # nothing but the four hand-drawn tracks
 # From the pad positions in EasyEDA's footprints for C485517, C7519, C293349 and C165948 (read 2026-12-23).
 JLC_PLACEMENT = {"U3": (0, 0, -90), "U4": (0, 0, -90), "J1": (0, -0.95, 0), "J2": (0, -1.42, 0)}
 
+TOOLING_HOLES = [(29.6, 7.4), (1.7, 56.3)]      # far apart, clear of tracks and the antenna; choose "Added by Customer" at JLCPCB
+
 CLASSES = {"power": (["+5V", "VBUS"], 0.6, 0.2), "rail": (["+3V3"], 0.4, 0.2)}
 SIGNAL_W, CLEAR = 0.2, 0.2
 
