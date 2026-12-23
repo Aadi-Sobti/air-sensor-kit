@@ -25,9 +25,12 @@ is no firmware for it yet.** The v1 kit stays on the NodeMCU; this board changes
 31 x 58 x 1.6 mm, 2 layers, all parts on one side. That is the NodeMCU's size, so it fits the housing's board rails.
 
 ## Before ordering: check the socket's pin order with a meter (5 minutes)
+**Done 2026-12-23: the founder checked the current adapter, and VCC is the contact at the far right, as this board expects.** The
+check stays here for anyone using a different adapter or cable. Still do step 4 of the first-board test list.
+
 **This is the one mistake that would put 5 V on the wrong wire.** Plantower and Molex number the pins from opposite ends:
 Plantower's drawing puts pin 1 (5 V) on the right when you look into the sensor's socket, while Molex counts from the left.
-The cable is wired straight through. So 5 V is on Molex pin **8**, not 1. This comes from drawings, not from a real cable.
+The cable is wired straight through. So 5 V is on Molex pin **8**, not 1. This came from drawings, so it needed a check on real parts.
 
 1. Lay the current adapter board flat, parts up, with its sensor socket's opening facing you.
 2. Meter on continuity (beep). One probe on the adapter's **VCC** pin; touch the socket's contacts with the other.
@@ -95,7 +98,7 @@ Exact list for the factory: [`jlcpcb/sensor-board-bom.csv`](jlcpcb/sensor-board-
 The WROOM-02 is accepted on the cheaper Economic line.
 
 ## Ordering at JLCPCB (the founder does this)
-1. Do the meter check above.
+1. The meter check above is done; repeat it only if the adapter or cable changes.
 2. Upload [`jlcpcb/sensor-board-gerbers.zip`](jlcpcb/sensor-board-gerbers.zip). 2 layers, 1.6 mm, quantity 5; leave the rest at the defaults.
 3. Turn on **PCB Assembly**: Economic, top side, 5 boards, and **Confirm Parts Placement: yes**.
 4. Upload `sensor-board-bom.csv` and `sensor-board-cpl.csv`. All 17 part types should be found and in stock.
@@ -159,7 +162,7 @@ KiCad 10.0.9 and Freerouting 2.6.0, warnings counted as failures:
 - The two USB data tracks don't run side by side. That should be fine at this USB speed; look here first if USB is flaky.
 - The spike clamp (D1) stops static and short spikes. It doesn't protect the regulator from a faulty charger that puts out more than 6 V.
 
-**Not verified:** anything on real hardware, including the pin order with a real cable, the fit in a printed housing, WiFi range, temperature
+**Not verified:** anything on real hardware, including this board with a real cable and sensor, the fit in a printed housing, WiFi range, temperature
 offset and power draw. The module's FCC approval covers the module; what a finished product needs is open decision #23.
 
 ## Files

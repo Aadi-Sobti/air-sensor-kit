@@ -30,8 +30,8 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 - [ ] 👤 Until the bench board has a PMS5003T, flash it with `pio run -d firmware -e dev-pms5003 -t upload --upload-port <port>` and don’t
       OTA it the 0.8.0 release (built for the T model): a plain PMS5003 would send wrong temperature/humidity.
 - [x] ~~Pick the v1 humidity part~~: decided 2026-12-01 (PMS5003T).
-- [ ] 👤 Custom sensor board: do the 5-minute meter check on the current adapter (`hardware/sensor-pcb/README.md`, "Before
-      ordering"), then order 5 boards at JLCPCB with the steps there (≈ $105-125 delivered, estimate). Doesn't block v1.
+- [ ] 👤 Custom sensor board: order 5 boards at JLCPCB with the steps in `hardware/sensor-pcb/README.md` (≈ $105-125
+      delivered, estimate). Meter check done. Doesn't block v1.
 - [ ] 👤 Madavi: look at the test sensor's graph (link in decisions.md, 2026-11-30) and decide when to switch to "all"
       (pre-"all" checklist in M8).
 
@@ -443,8 +443,9 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
 ### Side project: custom sensor board (founder request 2026-12-23; does not block v1)
 - [x] Design r1 in `hardware/sensor-pcb/`: ESP32-C3 + SHT40 + dust-sensor socket + USB-C, 31 × 58 mm, JLCPCB files, README.
       Evidence 2026-12-23: `build.py` → ERC 0 violations, DRC 0 violations / 0 unconnected / 0 schematic mismatches, own
-      checks OK. **Unverified on hardware:** everything, including the socket's pin order with a real cable.
-- [ ] 👤 Meter check, then order 5 boards.
+      checks OK. **Unverified on hardware:** the board itself (not built).
+- [x] 👤 Meter check 2026-12-23: on the current adapter's socket VCC is the far-right contact (founder), matching J1.
+- [ ] 👤 Order 5 boards.
 - [ ] Port the firmware to the ESP32-C3 (list in the README; needs OK for the new build platform). Start once boards are ordered.
 - [ ] 👤 + agent: first-board test list (README), including the temperature offset inside the housing.
 - [ ] Housing: USB-C opening 4 mm left of centre, room for the sensor cable on the right (list in the README).
