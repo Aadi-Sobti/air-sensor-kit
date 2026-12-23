@@ -46,7 +46,7 @@ describe("factory register (emulator)", () => {
   });
 
   it("validates the body", async () => {
-    for (const b of ["not json", { deviceId: "esp32-1" }, { deviceId: "esp8266-12", fw: "1.0" }, {}]) {
+    for (const b of ["not json", { deviceId: "esp32c3-1" }, { deviceId: "esp32-12345678901" }, { deviceId: "esp8266-12", fw: "1.0" }, {}]) {
       assert.equal((await handleFactory(db, cfg, req(b))).status, 400, JSON.stringify(b));
     }
   });
@@ -78,6 +78,11 @@ describe("factory register (emulator)", () => {
     assert.ok(!logs.join("").includes(code) && !logs.join("").includes(KEY), "logs must not contain the owner code or key");
     const check = await checkOwnerCode(db, PEPPER, "203.0.113.50", ownerCode, Date.now());
     assert.ok(typeof check === "object" && check.deviceId === id);
+  });
+
+  it("registers a custom sensor board (esp32- ID)", async () => {
+    const r = await handleFactory(db, cfg, req({ deviceId: `esp32-${4100000000 + ++n}`, fw: "0.8.0" }));
+    assert.equal(r.status, 200, JSON.stringify(r.body));
   });
 
   it("never hands out a short code that's taken", async () => {

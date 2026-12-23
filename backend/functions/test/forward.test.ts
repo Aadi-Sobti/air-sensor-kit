@@ -73,8 +73,8 @@ describe("Madavi payload and setting (unit)", () => {
     assert.deepEqual(parseMadaviSetting(""), { all: false, devices: new Set() });
     assert.deepEqual(parseMadaviSetting(undefined), { all: false, devices: new Set() });
     assert.deepEqual(parseMadaviSetting(" all "), { all: true, devices: new Set() });
-    assert.deepEqual(parseMadaviSetting("esp8266-11001626, esp8266-1,oops,esp32-5,"),
-      { all: false, devices: new Set(["esp8266-11001626", "esp8266-1"]) });
+    assert.deepEqual(parseMadaviSetting("esp8266-11001626, esp8266-1,oops,esp32-5,esp32-x,"),
+      { all: false, devices: new Set(["esp8266-11001626", "esp8266-1", "esp32-5"]) });
     assert.equal(parseMadaviSetting("ALL").all, false); // only the exact word turns it on for everyone
   });
   it("Madavi is one try with its own 5 s timeout, never throws, and drops stale readings", async () => {

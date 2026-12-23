@@ -15,6 +15,9 @@ void portalBegin(const Identity* id, uint32_t chipId, PortalSavedFn onSaved);
 void portalSetWanted(bool wanted, uint32_t nowMs);
 void portalPoll(uint32_t nowMs);
 bool portalActive();
+#if defined(ESP32)
+bool portalPhoneBusy();  // a phone is on the setup WiFi and used the page in the last 5 minutes
+#endif
 bool portalClientSeen();  // a phone joined since the AP opened (stops the idle timeout)
 const std::string& portalApSsid();
 void portalReset();

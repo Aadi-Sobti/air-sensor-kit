@@ -8,6 +8,7 @@ import { FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 
 import { aqiFromPm25, category } from "./lib/aqi";
 import { DEFAULT_RH, epaCorrect } from "./lib/correction";
+import { isDeviceId } from "./lib/deviceId";
 import { censusGeocoder, Geocoder } from "./lib/geocode";
 import { shortCodeFor } from "./lib/shortcode";
 import { sha256Hex } from "./lib/hmac";
@@ -42,7 +43,7 @@ export async function handleClaim(
   const t = typeof b.t === "string" ? b.t.toLowerCase() : "";
   const address = typeof b.address === "string" ? b.address.trim().replace(/\s+/g, " ") : "";
   const zip = typeof b.zip === "string" ? b.zip.trim() : "";
-  if (!/^esp8266-\d{1,10}$/.test(d) || !/^[0-9a-f]{32}$/.test(t)) return { status: 400, body: { ok: false, error: "bad_link" } };
+  if (!isDeviceId(d) || !/^[0-9a-f]{32}$/.test(t)) return { status: 400, body: { ok: false, error: "bad_link" } };
   if (address.length < 3 || address.length > 200) return { status: 400, body: { ok: false, error: "bad_address" } };
   if (!/^\d{5}$/.test(zip)) return { status: 400, body: { ok: false, error: "bad_zip" } };
   if (typeof b.indoor !== "boolean") return { status: 400, body: { ok: false, error: "bad_indoor" } };

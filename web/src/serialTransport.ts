@@ -1,8 +1,11 @@
 // Web Serial transport for the Improv client. Always close() it: a held port blocks flashing tools and tabs.
 import type { Transport } from "./improvClient";
 
-// USB-serial chips found on NodeMCU boards (decision 2026-11-21): CH340 (WCH), FTDI, CP210x (Silicon Labs).
-export const USB_FILTERS: SerialPortFilter[] = [{ usbVendorId: 0x1a86 }, { usbVendorId: 0x0403 }, { usbVendorId: 0x10c4 }];
+// USB-serial chips found on NodeMCU boards (decision 2026-11-21): CH340 (WCH), FTDI, CP210x (Silicon Labs). The custom
+// sensor board has no such chip: its ESP32-C3 has USB built in (0x303a, Espressif). Not tested yet: no board exists.
+export const USB_FILTERS: SerialPortFilter[] = [
+  { usbVendorId: 0x1a86 }, { usbVendorId: 0x0403 }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x303a },
+];
 
 export class SerialTransport implements Transport {
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;

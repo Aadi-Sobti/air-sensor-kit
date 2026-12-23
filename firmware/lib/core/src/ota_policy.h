@@ -12,6 +12,14 @@
 
 namespace core {
 
+// Largest image a manifest may name: the ESP8266 4m1m layout's max program size, or one update slot of the custom
+// sensor board (ESP32-C3, see ota_slots.h).
+#if defined(ESP32)
+constexpr long kOtaMaxImage = 0x1D0000;
+#else
+constexpr long kOtaMaxImage = 1044464;
+#endif
+
 struct OtaManifest {
   std::string version, path, stage;
   uint32_t size = 0;
@@ -21,7 +29,7 @@ struct OtaManifest {
 
 // Strict, tiny parser for exactly this flat object (no nesting beyond the bench string array). Unknown keys are
 // ignored. Returns false if anything required is missing or malformed: version "X.Y.Z", path starting with "/fw/"
-// (same site only), size 1..1,044,464 (the max program size), stage bench|canary|all, canary_percent 0..100.
+// (same site only), size 1..kOtaMaxImage, stage bench|canary|all, canary_percent 0..100.
 bool parseOtaManifest(const std::string& json, OtaManifest& out);
 
 // "0.7.10" > "0.7.9". Returns <0, 0, >0. Non-numeric parts compare as 0.

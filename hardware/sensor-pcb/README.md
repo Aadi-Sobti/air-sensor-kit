@@ -3,8 +3,8 @@
 One small board that replaces the NodeMCU, the dust-sensor adapter board and the four jumper wires. The builder plugs in
 the dust sensor's own cable and a USB-C cable. Nothing to solder. Temperature and humidity are measured on the board.
 
-**Status (2026-12-23): drawn, routed and passing KiCad's checks. Not ordered, not built, not tested on hardware, and there
-is no firmware for it yet.** The v1 kit stays on the NodeMCU; this board changes nothing in it until the founder says so
+**Status (2026-12-23): drawn, routed and passing KiCad's checks. Not ordered, not built, not tested on hardware. Its
+firmware compiles and passes tests on a computer, but has never run on a board.** The v1 kit stays on the NodeMCU; this board changes nothing in it until the founder says so
 (open decision #62 in `docs/decisions.md`).
 
 ![Board, top](pictures/board-top.png)
@@ -107,19 +107,18 @@ The WROOM-02 is accepted on the cheaper Economic line.
    (opening down), the pin-1 dots of U2, U3 and U4 (U3 top left, U4 bottom left), D1 (band to the left) and D2.
 6. Stop and ask if it asks for Standard assembly, or if the total is far from $70.
 
-## Firmware work before it does anything
-The current firmware is for the ESP8266 and won't run on this chip. `firmware/lib/core` is plain C++ with its own tests and
-should carry over. What changes:
-- **Build:** a new ESP32-C3 environment in `platformio.ini` (new dependency: founder's OK first), pins, a 4 MB layout with two update slots.
-- **Dust sensor:** a hardware serial port instead of SoftwareSerial; build with `PMS_MODEL_T=0` for the plain PMS5003.
-- **SHT40 driver** (new, small), and a source for `temp_c`/`rh` other than the dust sensor.
-- **WiFi and uploads:** the setup page, secure uploads and pinned certificates use ESP8266-only libraries.
-- **Updates over WiFi:** signature checking uses the ESP8266 core's own format and must be redone. Never ship without it.
-- **Identity:** IDs are `esp8266-<number>` in the firmware, backend, web page and tools. Pick an ID format for the new chip (Madavi and
-  Sensor.Community look sensors up by it), and redo the random-number seeding.
-- **Browser setup:** add USB vendor 0x303A (Espressif's built-in USB, [seen here](https://developer.espressif.com/blog/2025/05/debugging-with-vscode/)) to `USB_FILTERS`
-  in `web/src/serialTransport.ts` and to `tools/provision.py`, which also calls esptool with `--chip esp8266`.
-- **Then:** a multi-day soak test, like the ESP8266 had.
+## Firmware
+Same firmware as the v1 kits (`firmware/`), built for this chip. **It has never run on a board**, so treat every line below as
+unverified until the test list passes.
+- **Build:** `pio run -d firmware -e release-sensor-board` (or `dev-sensor-board`). The first build downloads about 3.8 GB.
+- **First flash:** hold SETUP while plugging in, then write `factory.bin` from `firmware/.pio/build/<env>/` at address 0, or let
+  `python3 tools/provision.py --env dev --allow-dev` do it. It erases the board, so a used one loses its identity.
+- **Same as v1:** setup page, browser setup over USB, signed uploads with pinned certificates, light, SETUP button (hold 5 s).
+- **Different from v1:** pins and hardware serial (`firmware/src/config.h`), plain PMS5003 (`PMS_MODEL_T=0`), temperature and
+  humidity from the SHT40, IDs like `esp32-402719235`, and updates that go back to the old version if the new one can't upload.
+- **Where:** chip-specific code is in `firmware/src/esp32c3/`, its host-tested logic in `firmware/lib/core/src/{sht40,esp32_compat,ota_slots}.*`,
+  the flash layout in `firmware/partitions_sensor_board.csv`.
+- **Before a board can upload or be registered,** the founder has to deploy the backend and website with this change.
 
 ## First-board test list
 Stop at the first failure. Use one board until step 6 passes.
@@ -129,12 +128,20 @@ Stop at the first failure. Use one board until step 6 passes.
 4. **Cable check, before the dust sensor:** plug only the cable into J1. At its loose end, 5 V and GND must be on the
    same two contacts as when that cable is plugged into the old adapter.
 5. **Computer:** the board shows up as a USB serial port with the cable both ways up. SETUP held while plugging in starts recovery mode.
-6. **Test firmware:** light, button, and SHT40 answering at 0x44.
+6. **Firmware (`dev-sensor-board`):** the light blinks, holding SETUP for 5 s logs `long_press`, and the `[sht]` log line shows a
+   sensible temperature and humidity with `err=0`. The log keeps coming after a restart.
 7. **Dust sensor:** 10 minutes of good frames; the 5V pad stays above 4.5 V (the sensor's minimum) while WiFi sends. With a
    weak charger or a long thin cable the margin is small, so test with the kit's real cable. Try a PMS5003T too, if there is one.
 8. **WiFi:** signal within a few dB of a NodeMCU in the same spot, inside the housing.
 9. **Temperature:** the comparison described above. Also log how much it rises in the first hour.
-10. **Unplug and replug 20 times:** it starts every time.
+10. **Unplug and replug 20 times:** it starts every time, with the same ID and short code.
+11. **Setup:** in the browser over USB and with a phone over the setup WiFi, each with a wrong password first (it must say so).
+12. **Uploads:** readings arrive for an hour with `ssl_err=0`; note `heap_during`. Then set the board up behind a router without
+    internet and check that it recovers.
+13. **Updates (dev key):** a signed update installs and is kept after its first upload; an unsigned and a tampered file are refused; an
+    update that can't upload goes back to the old version after 45 minutes, and one that crashes at start goes back at once.
+14. **Packing tool:** `tools/provision.py` flashes, registers and confirms an empty board, and refuses one that already has a code.
+15. **Soak:** several days on home WiFi, like v1 had.
 
 ## Housing changes needed
 The housing branch (`outdoor-housing`) is not changed here. From its current model:

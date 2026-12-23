@@ -3,8 +3,9 @@
 
 #include <Arduino.h>
 #include <DNSServer.h>
-#include <ESP8266WebServer.h>
-#include <ESP8266WiFi.h>
+#if !defined(ESP32)
+#include <ESP8266WebServer.h>  // also in platform_web.h; here it keeps the v1 image's link order (byte-for-byte same)
+#endif
 
 #include <algorithm>
 #include <map>
@@ -13,6 +14,8 @@
 
 #include "config.h"
 #include "net.h"
+#include "platform.h"
+#include "platform_web.h"
 
 namespace pt = core::portal;
 
@@ -21,7 +24,7 @@ static const uint32_t kHoldAfterSuccessMs = 60000;  // keep the AP so the phone 
 
 // Created only while the AP is up (they cost ~6 KB of RAM, which TLS uploads need the rest of the time).
 static DNSServer* gDnsP = nullptr;
-static ESP8266WebServer* gServerP = nullptr;
+static SetupWebServer* gServerP = nullptr;
 #define gDns (*gDnsP)
 #define gServer (*gServerP)
 static const Identity* gId = nullptr;
@@ -46,7 +49,7 @@ static uint32_t gLastActivity = 0;  // last phone join or page request
 
 // Dev builds log each page request's host + path (src/dev/dev_log.cpp), to see what a phone asks for when the
 // captive page doesn't pop up. Release builds: no-op.
-__attribute__((weak)) void devLogPortalRequest(ESP8266WebServer&) {}
+__attribute__((weak)) void devLogPortalRequest(SetupWebServer&) {}
 
 static void noteRequest() {
   gLastActivity = millis();
@@ -63,14 +66,15 @@ static constexpr uint32_t kPageTempRoom = 8 * 1024;
 template <typename Build>
 static void sendPage(Build build) {
   gServer.sendHeader("Cache-Control", "no-store");
-  if (ESP.getMaxFreeBlockSize() < pt::kPageReserve + 1024 || ESP.getFreeHeap() < pt::kPageReserve + kPageTempRoom) {
-    LOGF("[portal] page deferred: low memory heap=%u maxblk=%u\n", ESP.getFreeHeap(), ESP.getMaxFreeBlockSize());
+  if (platformMaxFreeBlock() < pt::kPageReserve + 1024 || ESP.getFreeHeap() < pt::kPageReserve + kPageTempRoom) {
+    LOGF("[portal] page deferred: low memory heap=%u maxblk=%u\n", (unsigned)ESP.getFreeHeap(),
+         (unsigned)platformMaxFreeBlock());
     gServer.send_P(200, PSTR("text/html"),
                    PSTR("<!doctype html><meta http-equiv=\"refresh\" content=\"2\"><p>Loading&hellip; / Cargando&hellip;</p>"));
     return;
   }
   std::string html = build();
-  gServer.send(200, "text/html; charset=utf-8", html.c_str(), html.size());  // sent from the buffer, no copy
+  platformSendPage(gServer, html);  // sent from the buffer, no copy
 }
 
 static void sendRedirect() {
@@ -90,13 +94,32 @@ static bool gScanning = false;
 // Async scan, started right after the AP comes up (a blocking scan at boot would delay the first Improv answer,
 // which must come within ~2 s). Results are collected in portalPoll.
 static void startScan() {
+#if defined(ESP32)
+  netPrepareScan();
+#endif
   WiFi.scanNetworks(true, false);
   gScanning = true;
 }
 
 static void collectScan() {
+#if defined(ESP32)
+  // The ESP32 refuses to scan while it is connecting to a network: try again every second, up to 10 times.
+  static uint32_t lastTry = 0;
+  static int tries = 0;
   int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_RUNNING) return;
+  if (n < 0 && tries < 10) {
+    if (netTesting() || millis() - lastTry < 1000) return;
+    lastTry = millis();
+    tries++;
+    startScan();
+    return;
+  }
+  tries = 0;
+#else
+  int n = WiFi.scanComplete();
+  if (n == WIFI_SCAN_RUNNING) return;
+#endif
   gScanning = false;
   if (n < 0) return;
   gNets.clear();
@@ -108,7 +131,7 @@ static void collectScan() {
       it->rssi = std::max(it->rssi, (int)WiFi.RSSI(i));
       continue;
     }
-    gNets.push_back({s, WiFi.RSSI(i), WiFi.encryptionType(i) != ENC_TYPE_NONE, WiFi.channel(i)});
+    gNets.push_back({s, WiFi.RSSI(i), WiFi.encryptionType(i) != PLATFORM_WIFI_OPEN, WiFi.channel(i)});
   }
   WiFi.scanDelete();
   std::sort(gNets.begin(), gNets.end(), [](const pt::Network& a, const pt::Network& b) { return a.rssi > b.rssi; });
@@ -176,7 +199,7 @@ static void startAp() {
   // WPA2 with the per-device setup password from the QR sticker (decision #7). Never logged.
   bool ok = WiFi.softAP(gSsid.c_str(), gId ? gId->setupPassword.c_str() : nullptr, gApChannel);
   gDnsP = new DNSServer();
-  gServerP = new ESP8266WebServer(80);
+  gServerP = new SetupWebServer(80);
   registerRoutes();
   gDns.setErrorReplyCode(DNSReplyCode::NoError);
   gDns.start(53, "*", kApIp);  // every hostname -> the portal
@@ -208,7 +231,7 @@ static void stopAp() {
 }
 
 static void registerRoutes() {
-  gServer.collectHeaders("Accept-Language");
+  platformCollectHeader(gServer, "Accept-Language");
   gServer.on("/", HTTP_GET, handleRoot);
   gServer.on("/connect", HTTP_POST, handleConnect);
   gServer.on("/status", HTTP_GET, handleStatus);
@@ -255,6 +278,9 @@ void portalReset() {
 bool portalActive() { return gActive; }
 const std::string& portalApSsid() { return gSsid; }
 bool portalClientSeen() { return gClientSeen; }
+#if defined(ESP32)
+bool portalPhoneBusy() { return gActive && gStations > 0 && millis() - gLastActivity < 5UL * 60 * 1000; }
+#endif
 
 void portalPoll(uint32_t nowMs) {
   if (!gActive) return;

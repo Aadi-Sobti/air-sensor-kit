@@ -4,6 +4,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 
+import { isDeviceId } from "../lib/deviceId";
 import { sha256Hex } from "../lib/hmac";
 import { formatOwnerCode, maskAddress, newOwnerCode, normalizeOwnerCode, ownerCodeHash, SESSION_MAX_S, SESSION_TTL_S, signSession, verifySession } from "../lib/ownerCode";
 import { logEvent, logWarn } from "../lib/redact";
@@ -172,7 +173,7 @@ export async function handleOwner(db: Firestore, cfg: OwnerConfig, req: OwnerReq
     // New owner code via computer setup: a fresh claim token from the sensor over USB (physical access).
     const b = json(req);
     const d = String(b?.d ?? ""), t = String(b?.t ?? "").toLowerCase();
-    if (!/^esp8266-\d{1,10}$/.test(d) || !/^[0-9a-f]{32}$/.test(t)) return { status: 400, body: { ok: false, error: "bad_link" } };
+    if (!isDeviceId(d) || !/^[0-9a-f]{32}$/.test(t)) return { status: 400, body: { ok: false, error: "bad_link" } };
     const devRef = db.doc(`devices/${d}`);
     const want = sha256Hex(t);
     // One transaction: consume the token AND issue the new code, so a failure can't lose both.

@@ -22,3 +22,8 @@ void improvSetSetupInfo(SetupInfoFn fn);
 // after boot). The handler stores the code, prints "[factory] short_code=<code> saved=1|0", and restarts.
 typedef void (*SetCodeFn)(const std::string& code);
 void improvSetSetCode(SetCodeFn fn);
+#if defined(ESP32)
+// "PFCMD BOOTINFO": print the two boot lines again (tools/provision.py). Nothing in them is secret.
+typedef void (*BootInfoFn)();
+void improvSetBootInfo(BootInfoFn fn);
+#endif

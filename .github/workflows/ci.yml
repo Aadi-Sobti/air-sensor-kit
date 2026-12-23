@@ -27,9 +27,28 @@ jobs:
       - name: Native unit tests
         run: pio test -d firmware -e native
       - name: Release-build guard (no DEV_ flags, setInsecure, http://)
-        run: python tools/check_release.py
+        run: python tools/check_release.py --env release
       - name: Tools tests
         run: python -m pytest -q tools/tests
+
+  # Custom sensor board (ESP32-C3, hardware/sensor-pcb/). Its own job: different compiler, and v1 kits don't use it.
+  firmware-sensor-board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-sensor-board-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install platformio==6.2.0
+      - name: Build release + dev
+        run: pio run -d firmware -e release-sensor-board -e dev-sensor-board
+      - name: Release-build guard (no DEV_ flags, setInsecure, http://; signed updates on)
+        run: python tools/check_release.py --env release-sensor-board
 
   backend:
     runs-on: ubuntu-latest

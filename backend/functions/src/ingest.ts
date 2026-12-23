@@ -1,6 +1,6 @@
 // POST /api/v1/ingest : signed uploads from sensors. Spec: backend.md "Endpoints"; storage design B in docs/COSTS.md.
 //
-// Headers: X-Device-Id (esp8266-<chipid>), X-Timestamp (unix seconds, device clock after NTP),
+// Headers: X-Device-Id (esp8266-<chipid> or esp32-<number>), X-Timestamp (unix seconds, device clock after NTP),
 //          X-Signature (hex HMAC-SHA256(secret, timestamp + raw body)), first upload only: X-Enroll-Secret (hex).
 // Firestore (all deny-by-default to clients):
 //   devices/{id}                 registry + health; written on enrollment, the first upload of each hour, setup info
@@ -10,6 +10,7 @@
 import { FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 
 import { Dest, MadaviSetting, SC, ScTask, taskFor, withTimeout } from "./forward";
+import { isDeviceId } from "./lib/deviceId";
 import { sha256Hex, verify } from "./lib/hmac";
 import { LIMITS, parseUpload, Reading } from "./lib/payload";
 import { logEvent, logWarn } from "./lib/redact";
@@ -56,8 +57,6 @@ const registryCache = new Map<string, DeviceEntry>();
 export function clearRegistryCache(): void {
   registryCache.clear();
 }
-
-const DEVICE_ID_RE = /^esp8266-\d{1,10}$/;
 
 function header(req: IngestRequest, name: string): string | undefined {
   const v = req.headers[name.toLowerCase()];
@@ -112,7 +111,7 @@ export async function handleIngest(db: Firestore, req: IngestRequest, nowMs = Da
   const tsHeader = header(req, "x-timestamp") ?? "";
   const sig = (header(req, "x-signature") ?? "").toLowerCase();
   const enrollSecret = (header(req, "x-enroll-secret") ?? "").toLowerCase();
-  if (!DEVICE_ID_RE.test(id) || !/^\d{9,11}$/.test(tsHeader) || !/^[0-9a-f]{64}$/.test(sig)) {
+  if (!isDeviceId(id) || !/^\d{9,11}$/.test(tsHeader) || !/^[0-9a-f]{64}$/.test(sig)) {
     return { status: 400, body: { ok: false, error: "bad_headers" } };
   }
   const ts = Number(tsHeader);

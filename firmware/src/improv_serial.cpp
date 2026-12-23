@@ -2,13 +2,13 @@
 #include "log.h"
 
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
 
 #include <algorithm>
 #include <string>
 #include <vector>
 
 #include "config.h"
+#include "platform.h"
 #include "improv.h"
 #include "setup_info.h"
 #include "net.h"
@@ -31,6 +31,10 @@ static std::string gSsid, gPass;  // in RAM only during the test; never logged
 static core::CommandLine gCmd;
 static SetupInfoFn gSetupInfo = nullptr;
 static SetCodeFn gSetCode = nullptr;
+#if defined(ESP32)
+static BootInfoFn gBootInfo = nullptr;
+void improvSetBootInfo(BootInfoFn fn) { gBootInfo = fn; }
+#endif
 
 static void feedLine(uint8_t b) {
   if (!gCmd.feedLine(b)) return;
@@ -44,6 +48,12 @@ static void feedLine(uint8_t b) {
     }
     return;
   }
+#if defined(ESP32)
+  if (strcmp(gCmd.text(), "PFCMD BOOTINFO") == 0 && gBootInfo) {
+    gBootInfo();
+    return;
+  }
+#endif
   std::string code;
   if (core::parseSetCodeCommand(gCmd.text(), code) && gSetCode) {
     // Factory tool (M9): same physical-access gate as setup info. The handler saves, answers, and restarts.
@@ -80,16 +90,26 @@ static std::string redirectUrl(bool fresh) {
 
 static void sendDeviceInfo() {
   std::string name = std::string(PROJECT_NAME) + " sensor " + (gId && !gId->shortCode.empty() ? gId->shortCode : "");
-  send(im::resultFrame(im::kGetDeviceInfo, {PROJECT_NAME, FW_VERSION, "ESP8266", name}));
+  send(im::resultFrame(im::kGetDeviceInfo, {PROJECT_NAME, FW_VERSION, CHIP_NAME, name}));
 }
 
 static void sendNetworks() {
   bool wasOff = WiFi.getMode() == WIFI_OFF;
   if (wasOff) {
-    WiFi.forceSleepWake();
+    platformWifiWake();
     WiFi.mode(WIFI_STA);
   }
+#if defined(ESP32)
+  netPrepareScan();
+#endif
   int n = WiFi.scanNetworks(false, true);  // blocking ~2 s; yields internally
+#if defined(ESP32)
+  for (int i = 0; n < 0 && i < 3; i++) {
+    delay(300);
+    netPrepareScan();
+    n = WiFi.scanNetworks(false, true);
+  }
+#endif
   struct Net { std::string ssid; int rssi; bool secure; };
   std::vector<Net> nets;
   for (int i = 0; i < n; i++) {
@@ -100,7 +120,7 @@ static void sendNetworks() {
       it->rssi = std::max(it->rssi, (int)WiFi.RSSI(i));
       continue;
     }
-    nets.push_back({s, WiFi.RSSI(i), WiFi.encryptionType(i) != ENC_TYPE_NONE});
+    nets.push_back({s, WiFi.RSSI(i), WiFi.encryptionType(i) != PLATFORM_WIFI_OPEN});
   }
   WiFi.scanDelete();
   std::sort(nets.begin(), nets.end(), [](const Net& a, const Net& b) { return a.rssi > b.rssi; });

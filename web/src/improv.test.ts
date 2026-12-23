@@ -124,10 +124,13 @@ describe("claim links", () => {
   it("only accepts well-formed device IDs and tokens, and stays same-origin", () => {
     const t = "0123456789abcdef0123456789abcdef";
     expect(parseClaimFragment(`#d=esp8266-11001626&t=${t}`)).toEqual({ d: "esp8266-11001626", t });
+    expect(parseClaimFragment(`#d=esp32-4294967295&t=${t}`)).toEqual({ d: "esp32-4294967295", t }); // custom sensor board
+    expect(parseClaimFragment("#d=esp32c3-1&t=" + t)).toBeNull();
     expect(parseClaimFragment("#d=evil&t=" + t)).toBeNull();
     expect(parseClaimFragment("#d=esp8266-1&t=short")).toBeNull();
     expect(parseClaimFragment("")).toBeNull();
     expect(claimPathFromRedirect(`https://evil.example/claim#d=esp8266-1&t=${t}`)).toBe(`/claim#d=esp8266-1&t=${t}`);
+    expect(claimPathFromRedirect(`https://site.example/claim#d=esp32-7&t=${t}`)).toBe(`/claim#d=esp32-7&t=${t}`);
     expect(claimPathFromRedirect("https://evil.example/phish")).toBeNull();
   });
 });

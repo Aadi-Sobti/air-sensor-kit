@@ -8,7 +8,8 @@ Plantower PMS5003T sensor (dust, plus temperature and humidity), a small backend
 ## What's where
 | Path | What it's for |
 |---|---|
-| `firmware/` | Sensor firmware (PlatformIO, ESP8266) |
+| `firmware/` | Sensor firmware (PlatformIO): ESP8266 for v1 kits, ESP32-C3 for the custom sensor board |
+| `hardware/sensor-pcb/` | Custom sensor board (design and firmware exist, no board built yet; not used in v1 kits) |
 | `backend/` | Firebase functions, database rules, emulator tests |
 | `web/` | Website: setup page, owner page, public map |
 | `tools/` | Serial log capture, release-build check, (later) device simulator and factory provisioning |
@@ -27,7 +28,8 @@ export PATH="$(brew --prefix node@22)/bin:$PATH"   # backend + web use Node 22
 
 ## Checks (same as CI)
 ```bash
-pio run -d firmware -e release -e dev && pio test -d firmware -e native && python3 tools/check_release.py
+pio run -d firmware -e release -e dev && pio test -d firmware -e native && python3 tools/check_release.py --env release
+pio run -d firmware -e release-sensor-board && python3 tools/check_release.py --env release-sensor-board   # custom sensor board; first time downloads ~3.8 GB
 tools/.venv/bin/python -m pytest -q tools/tests
 (cd backend && npm --prefix functions ci && npm --prefix functions run build && firebase emulators:exec --only functions,firestore "npm --prefix functions test")
 (cd web && npm ci && npm test && npm run build)

@@ -1,0 +1,13 @@
+# Custom sensor board (hardware/sensor-pcb/): ESP32-C3-WROOM-02-N4, 4 MB flash.
+# Two update slots: a new version is written to the unused one, and the old version stays until the new one has proved
+# itself (src/esp32c3/ota.cpp). The slot size must match kSlotSize in lib/core/src/ota_slots.h.
+# "spiffs" is only the partition's name and type; the file system on it is LittleFS (identity + settings).
+# coredump holds the details of the last crash, which the next upload reports.
+# Never change this layout for boards that are in use: an update over WiFi can't move partitions.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000
+otadata,  data, ota,      0xe000,   0x2000
+app0,     app,  ota_0,    0x10000,  0x1D0000
+app1,     app,  ota_1,    0x1E0000, 0x1D0000
+spiffs,   data, spiffs,   0x3B0000, 0x40000
+coredump, data, coredump, 0x3F0000, 0x10000

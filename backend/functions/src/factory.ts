@@ -5,7 +5,7 @@
 // keys exist in the backend, in the FACTORY_KEY_HASHES secret (one "<station-name> <sha256hex>" per line); revoke a
 // laptop by removing its line and redeploying `factory`. Keys are 256-bit random, so a plain hash is enough.
 //
-// Body: { deviceId: "esp8266-<chipid>", fw?: "0.7.0", reprovision?: boolean }
+// Body: { deviceId: "esp8266-<chipid>" or "esp32-<number>", fw?: "0.7.0", reprovision?: boolean }
 // Result: { ok, deviceId, shortCode, ownerCode ("XXXX-XXXX-XX", shown once for printing), reprovisioned }
 //
 // Rules:
@@ -24,6 +24,7 @@ import { createHash, randomInt } from "node:crypto";
 
 import { FieldValue, Firestore } from "firebase-admin/firestore";
 
+import { isDeviceId } from "./lib/deviceId";
 import { formatOwnerCode, newOwnerCode, ownerCodeHash } from "./lib/ownerCode";
 import { logEvent, logWarn } from "./lib/redact";
 import { CODE_ALPHABET } from "./lib/shortcode";
@@ -43,7 +44,6 @@ export interface FactoryConfig {
   keyHashes: Map<string, string>; // sha256(station key) -> station name
 }
 
-const DEVICE_ID_RE = /^esp8266-\d{1,10}$/;
 const FW_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 const SHORT_CODE_LEN = 6; // 31^6 ≈ 887M codes (backend.md: ≥ 6 chars)
 
@@ -90,7 +90,7 @@ export async function handleFactory(db: Firestore, cfg: FactoryConfig, req: Fact
   }
   const deviceId = String(body?.deviceId ?? "");
   const fw = body?.fw === undefined ? null : String(body.fw);
-  if (!DEVICE_ID_RE.test(deviceId) || (fw !== null && !FW_RE.test(fw))) {
+  if (!isDeviceId(deviceId) || (fw !== null && !FW_RE.test(fw))) {
     return { status: 400, body: { ok: false, error: "bad_request" } };
   }
   const reprovision = body?.reprovision === true;

@@ -70,6 +70,22 @@ describe("ingest (emulator)", () => {
     assert.ok(hour.get("expireAt").toMillis() > NOW + 34 * 86400e3);
   });
 
+  it("accepts the custom sensor board: esp32- ID, plain PMS5003 (6 count bins) plus temperature/humidity", async () => {
+    const id = `esp32-${4200000000 + ++n}`;
+    await db.doc(`devices/${id}`).set({ status: "allowlisted", shortCode: "ABC235" });
+    const secret = randomBytes(32).toString("hex");
+    const body = upload({ fw: "0.8.0", pms_model: "pms5003", errors: { csum_err: 0, sht_err: 0, sht_ok: 1, reset_reason: 7 } },
+      [{ ...reading(NOW_S - 10), temp_c: 21.5, rh: 44 }]);
+    const r = await handleIngest(db, req(id, secret, body, { enroll: true }), NOW);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const hour = await db.doc(`readings_hourly/${id}_${hourKey(NOW_S)}`).get();
+    assert.equal(hour.get(`r.${NOW_S - 10}`).t, 21.5);
+    assert.equal(hour.get(`r.${NOW_S - 10}`).h, 44);
+    for (const bad of ["esp32c3-1", "esp32-", "esp32-12345678901", "ESP32-1"]) {
+      assert.equal((await handleIngest(db, req(bad, secret, upload()), NOW)).status, 400, bad);
+    }
+  });
+
   it("accepts later uploads signed with the enrolled secret, ignoring a new enroll header", async () => {
     const d = await enrolled();
     clearRegistryCache();
