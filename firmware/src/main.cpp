@@ -30,6 +30,7 @@ extern "C" {
 #include "upload_policy.h"
 #include "uploader.h"
 #if defined(ESP32)
+#include "esp32c3/app_setup_ble.h"
 #include "esp32c3/board.h"
 #endif
 
@@ -288,6 +289,7 @@ void setup() {
   fsWasOk = fsOk;
   cfgWasOk = cfgOk;
   improvSetBootInfo([] { logBoot(fsWasOk, cfgWasOk); });
+  appSetupBegin(&gId);
 #endif
   uploaderBegin();
   otaBegin(gId.deviceId);
@@ -337,6 +339,9 @@ void loop() {
   netApply(gSm.outputs().connectWifi, gCfg, gSm.outputs().apOn, now);
   // The AP needs the setup password, so it only runs with a usable identity.
   portalSetWanted(gSm.outputs().apOn && identityUsable(gIdStatus), now);
+#if defined(ESP32)
+  appSetupPoll(now);  // here, so Bluetooth is off (and its memory back) before an upload or update starts
+#endif
 
   digitalWrite(PIN_LED, core::ledLit(core::ledPatternFor(gSm.state()), now) ? LED_ON : LED_OFF);
 

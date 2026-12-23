@@ -16,6 +16,9 @@
 #include "net.h"
 #include "platform.h"
 #include "platform_web.h"
+#if defined(ESP32)
+#include "app_setup.h"
+#endif
 
 namespace pt = core::portal;
 
@@ -46,6 +49,11 @@ static int gApChannel = 1;
 static bool gChannelPicked = false;
 static int gStations = 0;
 static uint32_t gLastActivity = 0;  // last phone join or page request
+#if defined(ESP32)
+static PortalApp gApp = PortalApp::kNone;  // the phone app's attempt (Bluetooth), if there is one
+static int gAppFailure = 0;
+static bool gAppPresent = false;
+#endif
 
 // Dev builds log each page request's host + path (src/dev/dev_log.cpp), to see what a phone asks for when the
 // captive page doesn't pop up. Release builds: no-op.
@@ -171,6 +179,9 @@ static void handleConnect() {
   }
   gForm = form;
   gPhase = Phase::kTesting;
+#if defined(ESP32)
+  gApp = PortalApp::kNone;
+#endif
   LOGLN("[portal] testing new WiFi settings");  // never log SSID, password, or address
   sendPage([&] { return pt::connectingPage(lang()); });
   gTestPending = true;  // portalPoll starts the test; the AP then follows the router's channel (phones may rejoin)
@@ -227,6 +238,9 @@ static void stopAp() {
     gPhase = Phase::kIdle;
     gForm = pt::Form{};
   }
+#if defined(ESP32)
+  gApp = PortalApp::kNone;
+#endif
   LOGLN("[portal] ap=off");
 }
 
@@ -273,13 +287,53 @@ void portalReset() {
   gTestPending = false;
   gForm = pt::Form{};
   gHolding = false;
+#if defined(ESP32)
+  gApp = PortalApp::kNone;
+#endif
 }
 
 bool portalActive() { return gActive; }
 const std::string& portalApSsid() { return gSsid; }
 bool portalClientSeen() { return gClientSeen; }
 #if defined(ESP32)
-bool portalPhoneBusy() { return gActive && gStations > 0 && millis() - gLastActivity < 5UL * 60 * 1000; }
+bool portalPhoneBusy() {
+  return gActive && (gAppPresent || (gStations > 0 && millis() - gLastActivity < 5UL * 60 * 1000));
+}
+
+bool portalSubmitFromApp(const pt::Form& form) {
+  if (!gActive || gPhase == Phase::kTesting || gPhase == Phase::kSuccess || netTesting()) return false;
+  gForm = form;
+  gPhase = Phase::kTesting;  // from here on it is an ordinary attempt: the setup page shows "Connecting..." too
+  gApp = PortalApp::kTesting;
+  gTestPending = true;
+  gTestStartAt = millis();
+  LOGLN("[portal] testing new WiFi settings from the app");  // never log SSID, password, or address
+  return true;
+}
+
+PortalApp portalAppResult(int& failure) {
+  failure = gAppFailure;
+  return gApp;
+}
+
+bool portalOthersTesting() { return gApp != PortalApp::kTesting && (gPhase == Phase::kTesting || netTesting()); }
+bool portalOthersDone() { return gApp != PortalApp::kSuccess && gPhase == Phase::kSuccess; }
+
+const std::vector<pt::Network>& portalNetworks(bool& scanning) {
+  scanning = gScanning;
+  return gNets;
+}
+
+void portalRescan() {
+  if (gActive && !gScanning && gPhase != Phase::kTesting && !netTesting()) startScan();
+}
+
+int portalPhones() { return gActive ? gStations : 0; }
+
+void portalAppPresent(bool present) {
+  gAppPresent = present;
+  if (present) gClientSeen = true;
+}
 #endif
 
 void portalPoll(uint32_t nowMs) {
@@ -296,7 +350,12 @@ void portalPoll(uint32_t nowMs) {
   if (!gClientSeen && stations > 0) gClientSeen = true;
   // Live clock: gLastActivity may be newer than nowMs (set by a request handled above), and an unsigned
   // difference would then wrap around.
-  netSetSavedWifiPaused(pt::pauseSavedWifi(true, stations, netConnected(), millis() - gLastActivity));
+#if defined(ESP32)
+  if (gAppPresent) {
+    netSetSavedWifiPaused(!netConnected());
+  } else
+#endif
+    netSetSavedWifiPaused(pt::pauseSavedWifi(true, stations, netConnected(), millis() - gLastActivity));
   if (gPhase != Phase::kTesting) return;
   if (gTestPending) {
     if (static_cast<int32_t>(nowMs - gTestStartAt) < 0) return;
@@ -314,6 +373,9 @@ void portalPoll(uint32_t nowMs) {
     gHolding = true;
     gHoldUntil = nowMs + kHoldAfterSuccessMs;
     LOGF("[portal] new WiFi works (%s)\n", netTestReason());
+#if defined(ESP32)
+    if (gApp == PortalApp::kTesting) gApp = PortalApp::kSuccess;
+#endif
   } else if (t == NetTest::kFailed) {
     netTestEnd();  // saved WiFi (if any) untouched
     gPhase = Phase::kFailed;
@@ -321,5 +383,13 @@ void portalPoll(uint32_t nowMs) {
     gForm.password.assign(gForm.password.size(), '\0');
     gForm.password.clear();
     LOGF("[portal] new WiFi did not connect (%s); nothing saved\n", netTestReason());
+#if defined(ESP32)
+    if (gApp == PortalApp::kTesting) {  // the app shows this error; the setup page goes back to an empty form
+      gApp = PortalApp::kFailed;
+      gAppFailure = netTestFailure();
+      gPhase = Phase::kIdle;
+      core::appsetup::wipe(gForm);
+    }
+#endif
   }
 }

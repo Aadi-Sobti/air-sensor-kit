@@ -37,6 +37,20 @@ Edge, or any smartphone. A phone charger plug for the final spot (decision #11).
    **Outside** or **Inside**. Tap **Connect**.
 4. After about 20 seconds you'll see **You're all set!** Close the lid.
 
+**C. With the ProseFire app over Bluetooth (custom sensor board only; wording approved by the founder 2026-12-23, not on any printed card yet)**
+An extra choice for people who already have the app. A and B always work without it, and v1 kits have no Bluetooth.
+1. Put the sensor in its spot and plug it into a phone charger in the wall. The light blinks slowly.
+2. In the app, tap **Set up with Bluetooth**.
+3. Tap **Scan the SETUP sticker** and point the phone at the QR sticker (or type the setup password printed on it), then tap
+   **Find my sensor**. The phone asks to allow Bluetooth.
+4. Pick your WiFi, type its password, type your address, and choose **Outside** or **Inside**. Tap **Connect**.
+5. After about 20 seconds you'll see **You're all set!** Close the lid. The app offers to add the sensor to your list.
+
+- If the app can't find the sensor, or you don't want to allow Bluetooth: tap **Use the setup page instead** (that is B).
+- On Android 11 and older the phone asks for *location*, because those versions only allow looking for Bluetooth devices
+  with it. The app says so first, and doesn't read or save your location. If you say no, it goes to B.
+- Bluetooth is on only while the sensor waits for setup. Someone nearby without the sticker's password can't set it up.
+
 ### Part 3: Done
 - A quick blink every few seconds means it's working (decision #3).
 - See your air any time at **`<site>/s/<your code>`** (printed on the card). It appears on the public map,
