@@ -10,6 +10,10 @@
 #include <Arduino.h>
 #include <esp_event.h>
 #include <esp_idf_version.h>
+#include <esp_random.h>
+#include <mbedtls/bignum.h>
+#include <mbedtls/dhm.h>
+#include <mbedtls/sha512.h>
 
 #include <mutex>
 
@@ -19,7 +23,6 @@
 #include "setup_portal.h"
 
 extern "C" {
-#include <esp_srp.h>
 #include <host/ble_gap.h>
 #include <protocomm.h>
 #include <protocomm_ble.h>
@@ -34,7 +37,7 @@ namespace as = core::appsetup;
 
 static const char kUser[] = "prosefire";  // the protocol wants a user name; it is the same for every sensor
 static const char kSessionEndpoint[] = "prov-session", kSetupEndpoint[] = "setup";
-static const int kSaltLen = 16;
+static const size_t kSaltLen = 16;
 // Service 9b260f47-35fc-4231-a38c-8b9c022dd86d, last byte first. The two characteristics are the same with ff51 / ff52
 // in place of 0f47. The app knows these.
 static const uint8_t kService[16] = {0x6d, 0xd8, 0x2d, 0x02, 0x9c, 0x8b, 0x8c, 0xa3,
@@ -51,8 +54,8 @@ static as::Guard gGuard;
 static uint16_t gConn = 0;
 
 static protocomm_t* gPc = nullptr;  // main loop only, like everything below
-static char *gSalt = nullptr, *gVerifier = nullptr;
-static int gVerifierLen = 0;
+static uint8_t gSalt[kSaltLen], gVerifier[384];
+static size_t gVerifierLen = 0;  // 0 = not made yet
 static uint32_t gPhonesAt = 0, gRetryAt = 0, gDropAt = 0;
 static bool gPhonesSeen = false, gRetryLater = false, gTaken = false;
 
@@ -92,6 +95,43 @@ static void onEvent(void*, esp_event_base_t base, int32_t id, void* data) {
   }
 }
 
+// What the sensor checks the setup password against: verifier = 5 ^ SHA512(salt | SHA512(user ":" password)) mod the
+// 3072-bit prime of RFC 3526, which is the one SRP uses (RFC 5054). Espressif's esp_srp_gen_salt_verifier() does the same
+// but gets it wrong for 1 salt in 256 (one that starts with a zero byte), and then refuses the right password.
+static bool makeVerifier(const std::string& password) {
+  static const uint8_t prime[] = MBEDTLS_DHM_RFC3526_MODP_3072_P_BIN;
+  static_assert(sizeof prime == sizeof gVerifier, "3072 bits");
+  esp_fill_random(gSalt, sizeof gSalt);
+  gSalt[0] |= 0x80;  // never a leading zero byte, which some client software drops
+  uint8_t hash[64];
+  mbedtls_sha512_context sha;
+  mbedtls_sha512_init(&sha);
+  bool ok = mbedtls_sha512_starts(&sha, 0) == 0 &&
+            mbedtls_sha512_update(&sha, reinterpret_cast<const uint8_t*>(kUser), sizeof kUser - 1) == 0 &&
+            mbedtls_sha512_update(&sha, reinterpret_cast<const uint8_t*>(":"), 1) == 0 &&
+            mbedtls_sha512_update(&sha, reinterpret_cast<const uint8_t*>(password.data()), password.size()) == 0 &&
+            mbedtls_sha512_finish(&sha, hash) == 0 && mbedtls_sha512_starts(&sha, 0) == 0 &&
+            mbedtls_sha512_update(&sha, gSalt, sizeof gSalt) == 0 &&
+            mbedtls_sha512_update(&sha, hash, sizeof hash) == 0 && mbedtls_sha512_finish(&sha, hash) == 0;
+  mbedtls_sha512_free(&sha);
+  mbedtls_mpi n, g, x, v;
+  mbedtls_mpi_init(&n);
+  mbedtls_mpi_init(&g);
+  mbedtls_mpi_init(&x);
+  mbedtls_mpi_init(&v);
+  ok = ok && mbedtls_mpi_read_binary(&n, prime, sizeof prime) == 0 && mbedtls_mpi_lset(&g, 5) == 0 &&
+       mbedtls_mpi_read_binary(&x, hash, sizeof hash) == 0 && mbedtls_mpi_exp_mod(&v, &g, &x, &n, nullptr) == 0;
+  size_t len = ok ? mbedtls_mpi_size(&v) : 0;
+  if (len == 0 || mbedtls_mpi_write_binary(&v, gVerifier, len) != 0) len = 0;
+  mbedtls_mpi_free(&n);
+  mbedtls_mpi_free(&g);
+  mbedtls_mpi_free(&x);  // clears it too
+  mbedtls_mpi_free(&v);
+  memset(hash, 0, sizeof hash);
+  gVerifierLen = len;
+  return len > 0;
+}
+
 void appSetupBegin(const Identity* id) {
   gId = id;
   gTalk.begin(FW_VERSION, id->deviceId);
@@ -105,22 +145,15 @@ static bool startBluetooth() {
     LOGF("[ble] not started: heap=%lu\n", (unsigned long)heap);
     return false;
   }
-  if (!gVerifier) {
-    // What the sensor checks the password against. Made once per start, with the setup WiFi already on, because the
-    // chip's random numbers are only truly random while its radio runs.
-    esp_err_t e = esp_srp_gen_salt_verifier(kUser, sizeof kUser - 1, gId->setupPassword.c_str(),
-                                            static_cast<int>(gId->setupPassword.size()), &gSalt, kSaltLen, &gVerifier,
-                                            &gVerifierLen);
-    if (e != ESP_OK) {
-      LOGF("[ble] not started: verifier err=%d\n", (int)e);
-      gSalt = gVerifier = nullptr;
-      return false;
-    }
+  // Once per start, with the setup WiFi already on: the chip's random numbers are only truly random while its radio runs.
+  if (gVerifierLen == 0 && !makeVerifier(gId->setupPassword)) {
+    LOGLN("[ble] not started: no verifier");
+    return false;
   }
   static protocomm_security2_params_t params;  // protocomm keeps pointers to the salt and verifier
-  params.salt = gSalt;
+  params.salt = reinterpret_cast<const char*>(gSalt);
   params.salt_len = kSaltLen;
-  params.verifier = gVerifier;
+  params.verifier = reinterpret_cast<const char*>(gVerifier);
   params.verifier_len = static_cast<uint16_t>(gVerifierLen);
 
   static protocomm_ble_name_uuid_t endpoints[] = {{kSessionEndpoint, 0xFF51}, {kSetupEndpoint, 0xFF52}};
