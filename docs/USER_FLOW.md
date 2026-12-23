@@ -37,7 +37,7 @@ Edge, or any smartphone. A phone charger plug for the final spot (decision #11).
    **Outside** or **Inside**. Tap **Connect**.
 4. After about 20 seconds you'll see **You're all set!** Close the lid.
 
-**C. With the ProseFire app over Bluetooth (custom sensor board only; draft wording, not on any printed card)**
+**C. With the ProseFire app over Bluetooth (custom sensor board only; wording approved by the founder 2026-12-23, not on any printed card yet)**
 An extra choice for people who already have the app. A and B always work without it, and v1 kits have no Bluetooth.
 1. Put the sensor in its spot and plug it into a phone charger in the wall. The light blinks slowly.
 2. In the app, tap **Set up with Bluetooth**.

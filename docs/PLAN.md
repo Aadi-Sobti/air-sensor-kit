@@ -461,7 +461,10 @@ per session. Acceptance checks marked 👤 need the founder (hardware, phone, br
       the same. Sensor board release: 1,626,000 B of the 1,900,544 B slot (was 1,343,120 B), RAM 44,648 B before anything starts (was 42,032 B).
       App: 94 tests, including the handshake against numbers from Espressif's own client and the same message bytes as the firmware's tests.
       **Unverified, needs a board and real phones:** everything over the air, and free memory with Bluetooth on (step 12 of the README's list).
-- [ ] 👤 OK the final wording of the Bluetooth steps, and the corrected privacy text in the app, before it is printed or released.
+- [x] 👤 Wording of the Bluetooth steps and the app's texts, including the corrected privacy text: approved 2026-12-23 (what was shown: decisions.md).
+      Printing and releasing are not approved by this.
+- [ ] Compile the iPhone app with Bluetooth setup. The build started by hand on 2026-12-23 never ran: GitHub had no free Mac. The Android
+      app compiles.
 - [ ] Alerts and account branches (`madavi.ts`, `accounts.ts`, `shortcode.ts`): accept `esp32-` IDs too. They only take `esp8266-`,
       so a signed-in app user who adds an `esp32-` sensor by its ID would have their list refused.
 - [ ] 👤 Deploy the backend and website before a board's first upload or registration (`esp32-` IDs are refused until then).
@@ -481,7 +484,7 @@ Humidity sensor · offline buffering · more languages · Fire Watch integration
 
 ## Session log
 <!-- YYYY-MM-DD · what changed · evidence (command/result/log file) · next -->
-- 2026-12-23 · Sensor board: third, optional setup from the phone app over Bluetooth, compiled and host-tested only (no board exists). v1 image unchanged · 6 builds, native 131, tools 74, app 94 tests, release guard OK · next: 👤 OK the wording; with the first board, step 12 of the README's test list.
+- 2026-12-23 · Sensor board: third, optional setup from the phone app over Bluetooth, compiled and host-tested only (no board exists). v1 image unchanged · 6 builds, native 131, tools 74, app 94 tests, release guard OK · founder approved the wording · next: with the first board, step 12 of the README's test list.
 - 2026-12-23 · Firmware ported to the custom sensor board (ESP32-C3), compiled and host-tested only: no board exists. the v1 `release` image is byte-for-byte the same as before · 6 builds, native 115, tools 74, web 34, backend 116, release guard OK · next: 👤 order boards; 👤 deploy backend + website; then the README's firmware checks.
 - 2026-12-23 · Custom sensor board r1 designed (`hardware/sensor-pcb/`; founder chose ESP32-C3, SHT40 + plain PMS5003, USB-C, 5 boards) · ERC 0, DRC 0, own checks OK; nothing built or ordered · next: 👤 meter check of the socket pin order, then order.
 - 2026-12-01 · PMS5003T (fw 0.8.0): temperature/humidity from data 11/12 (Plantower spec V1.1), averaged per upload, `temp_c`/`rh`/`pms_model` + 4 count bins in the upload; backend validates + stores (`t`/`h`, health) and `/my` shows °F/°C + humidity (EN/ES); EPA correction unchanged; `dev-pms5003` env for plain sensors; device_sim `--pms-model` · native 101, backend 114, web 34, tools 55, release 545,739 B (+1,612) / RAM +76 B, guard OK · price unverified (supplier pages blocked) · next: founder orders PMS5003T, bench test (hardware-test skill).
