@@ -104,10 +104,12 @@ The WROOM-02 is accepted on the cheaper Economic line.
 3. Turn on **PCB Assembly**: Economic, top side, 5 boards. **Tooling holes: Added by Customer** (they're in the
    design, away from the temperature sensor's tracks). **Confirm Parts Placement: yes**, and tick "Do not confirm automatically".
 4. Upload `sensor-board-bom.csv` and `sensor-board-cpl.csv`. All 17 part types should be found and in stock.
-5. In the placement preview, compare with the picture above. U3, U4, J1 and J2 are already corrected for JLCPCB's own
-   footprints, but nobody has seen the real preview. Check U1 (antenna at the top edge), J1 (opening to the right), J2
+   **Tick U1 by hand:** JLCPCB leaves the ESP32 module unticked ("processing is difficult") while still saying
+   "17 parts confirmed", so the boards would arrive without it. Its quantity must read 5, not 0.
+5. In the placement preview, compare with the picture above. Checked in the real preview on 2026-12-23: every part was
+   placed correctly. Check again if anything changes: U1 (antenna at the top edge), J1 (opening to the right), J2
    (opening down), the pin-1 dots of U2, U3 and U4 (U3 top left, U4 bottom left), D1 (band to the left) and D2.
-6. Stop and ask if it asks for Standard assembly, or if the total is far from $70.
+6. Stop and ask if it asks for Standard assembly, or if the total is far from $70 (it was $71.52 before shipping on 2026-12-23).
 
 ## Firmware work before it does anything
 The current firmware is for the ESP8266 and won't run on this chip. `firmware/lib/core` is plain C++ with its own tests and
