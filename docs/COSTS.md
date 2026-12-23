@@ -91,3 +91,16 @@ lists the PMS5003T, so every PMS5003T price below comes from search-engine resul
   ordering the bench units, and replace this estimate with the real numbers.
 - **Cloud cost:** two more numbers per reading (`t`, `h`, ≈ 16 bytes in the hourly doc; none when not measured) and
   three small fields in the hour's health. No extra reads or writes: ≈ $0/month at any fleet size.
+
+## Custom sensor board (`hardware/sensor-pcb/`, prices read 2026-12-23, estimates, not a quote)
+| Boards | Before shipping and tax | Each |
+|---|---|---|
+| **5 (first order)** | ≈ $70 (≈ $105-125 delivered) | ≈ $14 |
+| 10 | ≈ $95-100 | ≈ $10 |
+| 30 | ≈ $195 | ≈ $6.50 |
+
+- Fixed part ≈ $33 per order: JLCPCB Economic assembly setup $8.18, stencil $1.53, $3.07 × 7 less-common part types,
+  placement check $0.45 (https://jlcpcb.com/help/article/pcb-assembly-price). Parts ≈ $6 per board at LCSC prices.
+- **Per kit:** ≈ +$2 against a NodeMCU alone (≈ $4.39) at 30 boards, minus the adapter board and 4 wires (not priced), and
+  minus any PMS5003T premium over the PMS5003 (still unconfirmed, above). **v1 kit cost: $0 change** (v1 doesn't use it).
+- Cloud cost: no change.

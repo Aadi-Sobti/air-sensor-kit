@@ -1,0 +1,14 @@
+(footprint "ToolingHole_1.152mm"
+	(version 20240108)
+	(generator "hand")
+	(layer "F.Cu")
+	(descr "JLCPCB assembly tooling hole: 1.152 mm, not plated, 0.148 mm solder mask expansion")
+	(attr board_only exclude_from_pos_files exclude_from_bom)
+	(pad "" np_thru_hole circle
+		(at 0 0)
+		(size 1.152 1.152)
+		(drill 1.152)
+		(layers "*.Cu" "*.Mask")
+		(solder_mask_margin 0.148)
+	)
+)
